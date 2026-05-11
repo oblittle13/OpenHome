@@ -1,0 +1,285 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+  width: 100%;
+}
+
+.page h1 {
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  margin-bottom: 16px;
+}
+
+.section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.section h2 {
+  font-size: 0.875rem;
+  margin-bottom: 12px;
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  border-top: 3px solid;
+  flex-wrap: wrap;
+}
+
+.card.active {
+  background: var(--color-primary-50);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.meta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+}
+
+.leaveBtn {
+  padding: 5px 12px;
+  border: 1px solid var(--color-error);
+  background: none;
+  color: var(--color-error);
+  border-radius: var(--radius);
+  font-size: 0.75rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.leaveBtn:hover {
+  background: #FEE2E2;
+}
+
+.createBtn {
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--color-border);
+  background: none;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.createBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-50);
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.modalContent {
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modalContent h2 {
+  font-size: 1rem;
+  margin-bottom: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.field label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.field input {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  width: 100%;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.colorPicker {
+  width: 50px;
+  height: 36px;
+  padding: 2px !important;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.cancelBtn {
+  padding: 9px 16px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.saveBtn {
+  padding: 9px 16px;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.saveBtn:disabled {
+  opacity: 0.6;
+}
+
+@media (min-width: 640px) {
+  .page h1 {
+    font-size: 1.75rem;
+    margin-bottom: 24px;
+  }
+
+  .section {
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .section h2 {
+    font-size: 1rem;
+    margin-bottom: 16px;
+  }
+
+  .list {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .name {
+    font-size: 1rem;
+  }
+
+  .meta {
+    font-size: 0.8125rem;
+  }
+
+  .leaveBtn {
+    padding: 6px 14px;
+    font-size: 0.8125rem;
+  }
+
+  .createBtn {
+    padding: 10px;
+    font-size: 0.875rem;
+  }
+
+  .modalContent {
+    padding: 32px;
+  }
+
+  .modalContent h2 {
+    font-size: 1.25rem;
+    margin-bottom: 20px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    font-size: 0.875rem;
+  }
+
+  .field input {
+    font-size: 0.9375rem;
+  }
+
+  .colorPicker {
+    width: 60px;
+    height: 40px;
+  }
+
+  .actions {
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .cancelBtn,
+  .saveBtn {
+    padding: 10px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    flex-wrap: wrap;
+  }
+
+  .leaveBtn {
+    width: 100%;
+    text-align: center;
+    margin-top: 8px;
+  }
+}

@@ -1,0 +1,190 @@
+.container {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.weekday {
+  padding: 10px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.week:last-child {
+  border-bottom: none;
+}
+
+.day {
+  min-height: 90px;
+  padding: 6px;
+  border-right: 1px solid var(--color-border-light);
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  flex-direction: column;
+}
+
+.day:nth-child(7n) {
+  border-right: none;
+}
+
+.day:hover {
+  background: var(--color-bg);
+}
+
+.otherMonth {
+  background: var(--color-bg);
+}
+
+.otherMonth .dayNumber {
+  color: var(--color-text-muted);
+}
+
+.today {
+  background: var(--color-primary-50);
+}
+
+.today:hover {
+  background: var(--color-primary-100);
+}
+
+.dayHeader {
+  margin-bottom: 4px;
+}
+
+.dayNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-radius: 50%;
+}
+
+.today .dayNumber {
+  background: var(--color-primary);
+  color: white;
+}
+
+.dayContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.eventItem,
+.taskItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.625rem;
+  overflow: hidden;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.eventItem {
+  background: var(--color-bg);
+  border-left: 2px solid var(--color-primary);
+}
+
+.taskItem {
+  background: var(--color-bg);
+  border-left: 2px solid var(--color-success);
+}
+
+.taskItem svg {
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.eventDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.itemText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.moreItems {
+  font-size: 0.5625rem;
+  color: var(--color-text-muted);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .day {
+    min-height: 70px;
+    padding: 4px;
+  }
+
+  .dayNumber {
+    width: 20px;
+    height: 20px;
+    font-size: 0.625rem;
+  }
+
+  .weekday {
+    padding: 8px 4px;
+    font-size: 0.5625rem;
+  }
+
+  .eventItem,
+  .taskItem {
+    padding: 1px 4px;
+    font-size: 0.5rem;
+  }
+
+  .eventDot {
+    width: 4px;
+    height: 4px;
+  }
+
+  .moreItems {
+    font-size: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .day {
+    min-height: 110px;
+    padding: 8px;
+  }
+}

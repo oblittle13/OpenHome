@@ -1,0 +1,361 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+  width: 100%;
+  min-width: 0;
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.loading,
+.empty,
+.emptyState {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.summaryCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cardLabel {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.cardValue {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.cardValue.spending {
+  color: var(--color-text-primary);
+}
+
+.positive {
+  color: var(--color-success);
+}
+
+.negative {
+  color: var(--color-error);
+}
+
+.danger {
+  color: var(--color-error);
+}
+
+.warning {
+  color: var(--color-warning);
+}
+
+.success {
+  color: var(--color-success);
+}
+
+.progressSection {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.progressSection h2 {
+  font-size: 0.9375rem;
+  margin-bottom: 12px;
+}
+
+.progressBar {
+  height: 10px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.5s ease-out;
+}
+
+.progressLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.categoriesSection {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sectionHeader h2 {
+  font-size: 0.9375rem;
+}
+
+.categories {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.categoryCard {
+  padding: 12px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.categoryHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.categoryDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.categoryName {
+  flex: 1;
+  font-weight: 500;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.categoryPercent {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.categoryProgress {
+  height: 6px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.categoryFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.5s ease-out;
+}
+
+.categoryAmounts {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 640px) {
+  .header {
+    margin-bottom: 24px;
+  }
+
+  .header h1 {
+    font-size: 1.75rem;
+  }
+
+  .subtitle {
+    font-size: 0.9375rem;
+  }
+
+  .summaryCards {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .summaryCard {
+    padding: 18px;
+  }
+
+  .cardLabel {
+    font-size: 0.8125rem;
+  }
+
+  .cardValue {
+    font-size: 1.5rem;
+  }
+
+  .progressSection {
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .progressSection h2 {
+    font-size: 1rem;
+    margin-bottom: 14px;
+  }
+
+  .progressBar {
+    height: 12px;
+  }
+
+  .progressLabels {
+    font-size: 0.8125rem;
+    margin-top: 8px;
+  }
+
+  .categoriesSection {
+    padding: 20px;
+  }
+
+  .sectionHeader {
+    margin-bottom: 16px;
+  }
+
+  .sectionHeader h2 {
+    font-size: 1rem;
+  }
+
+  .categories {
+    gap: 14px;
+  }
+
+  .categoryCard {
+    padding: 14px;
+  }
+
+  .categoryHeader {
+    margin-bottom: 10px;
+  }
+
+  .categoryDot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .categoryName {
+    font-size: 0.9375rem;
+  }
+
+  .categoryPercent {
+    font-size: 0.875rem;
+  }
+
+  .categoryProgress {
+    margin-bottom: 8px;
+  }
+
+  .categoryAmounts {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .summaryCards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .cardValue {
+    font-size: 1.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    margin-bottom: 16px;
+  }
+
+  .summaryCards {
+    gap: 8px;
+  }
+
+  .summaryCard {
+    padding: 12px;
+  }
+
+  .cardLabel {
+    font-size: 0.6875rem;
+  }
+
+  .cardValue {
+    font-size: 1.125rem;
+  }
+
+  .progressSection {
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .progressSection h2 {
+    font-size: 0.875rem;
+    margin-bottom: 10px;
+  }
+
+  .progressBar {
+    height: 8px;
+  }
+
+  .categoriesSection {
+    padding: 12px;
+  }
+
+  .sectionHeader h2 {
+    font-size: 0.875rem;
+  }
+
+  .categoryCard {
+    padding: 10px;
+  }
+
+  .categoryName {
+    font-size: 0.8125rem;
+  }
+
+  .categoryPercent {
+    font-size: 0.75rem;
+  }
+
+  .categoryAmounts {
+    font-size: 0.6875rem;
+  }
+}

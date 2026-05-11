@@ -1,0 +1,193 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+  width: 100%;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.header h1 {
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+}
+
+.markAllBtn {
+  padding: 7px 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.markAllBtn:hover {
+  background: var(--color-bg);
+}
+
+.loading,
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--color-text-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.card:hover {
+  border-color: var(--color-primary);
+}
+
+.card.unread {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-light);
+}
+
+.icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  width: 28px;
+  text-align: center;
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+}
+
+.time {
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background: var(--color-primary);
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+@media (min-width: 640px) {
+  .header {
+    margin-bottom: 20px;
+  }
+
+  .header h1 {
+    font-size: 1.75rem;
+  }
+
+  .markAllBtn {
+    padding: 8px 16px;
+    font-size: 0.875rem;
+  }
+
+  .list {
+    gap: 8px;
+  }
+
+  .card {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .icon {
+    font-size: 1.5rem;
+    width: 32px;
+  }
+
+  .title {
+    font-size: 0.9375rem;
+  }
+
+  .message {
+    font-size: 0.875rem;
+    -webkit-line-clamp: 3;
+  }
+
+  .time {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .markAllBtn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .card {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .icon {
+    font-size: 1.125rem;
+    width: 24px;
+  }
+
+  .title {
+    font-size: 0.8125rem;
+  }
+
+  .message {
+    font-size: 0.75rem;
+    -webkit-line-clamp: 2;
+  }
+
+  .dot {
+    margin-top: 4px;
+  }
+}

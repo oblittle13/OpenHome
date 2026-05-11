@@ -1,0 +1,1 @@
+default_app_config = "openhome.apps.accounts.apps.AccountsConfig"

@@ -1,0 +1,533 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Dashboard - OpenHome</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+    <style>
+        .stat-card { transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); }
+        .error-row:hover { background-color: #f8f9fa; }
+        .severity-high { color: #dc3545; }
+        .severity-medium { color: #ffc107; }
+        .severity-low { color: #198754; }
+        .nav-pills .nav-link.active { background-color: #0d6efd; }
+        .table-responsive { max-height: 400px; overflow-y: auto; }
+        pre { font-size: 0.75rem; background: #f8f9fa; padding: 1rem; border-radius: 0.5rem; max-height: 300px; overflow-y: auto; }
+        .json-data { font-family: 'Courier New', monospace; font-size: 0.7rem; max-height: 150px; overflow-y: auto; }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/"><i class="bi bi-shield-check"></i> Error Dashboard</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link active" href="#errors" data-bs-toggle="tab"><i class="bi bi-exclamation-triangle"></i> Errors</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#urls" data-bs-toggle="tab"><i class="bi bi-link-45deg"></i> URL Hits</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#actions" data-bs-toggle="tab"><i class="bi bi-activity"></i> Actions</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#database" data-bs-toggle="tab"><i class="bi bi-database"></i> Database</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#sessions" data-bs-toggle="tab"><i class="bi bi-people"></i> Sessions</a></li>
+                </ul>
+                <span class="navbar-text me-3"><i class="bi bi-person"></i> {{ request.user.username }}</span>
+                <form method="post" action="{% url 'logout' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4" x-data="{ activeTab: 'errors', selectedError: null }">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2 class="mb-3">System Overview</h2>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card border-danger">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-exclamation-octagon"></i> Total Errors</h6>
+                        <h3 class="mb-0">{{ error_stats.total }}</h3>
+                        <small class="text-danger">{{ error_stats.unresolved }} unresolved</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card border-warning">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-calendar-day"></i> Errors Today</h6>
+                        <h3 class="mb-0">{{ error_stats.today }}</h3>
+                        <small class="text-muted">Yesterday: {{ error_stats.yesterday }}</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card border-primary">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-link-45deg"></i> Total URL Hits</h6>
+                        <h3 class="mb-0">{{ url_stats.total_hits|default:0 }}</h3>
+                        <small class="text-muted">{{ url_stats.unique_urls|default:0 }} unique URLs</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card border-success">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-clock"></i> Avg Response</h6>
+                        <h3 class="mb-0">{{ url_stats.avg_response_time|floatformat:2 }}ms</h3>
+                        <small class="text-muted">{{ error_stats.error_rate }}% error rate</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-arrow-repeat"></i> Actions</h6>
+                        <h3 class="mb-0">{{ action_stats.total }}</h3>
+                        <small class="text-muted">Today: {{ action_stats.today }}</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-check-circle"></i> Resolved Today</h6>
+                        <h3 class="mb-0">{{ error_stats.resolved_today }}</h3>
+                        <small class="text-muted">of {{ error_stats.unresolved }} unresolved</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-speedometer2"></i> DB Operations</h6>
+                        <h3 class="mb-0">{{ database_stats.total_operations }}</h3>
+                        <small class="text-muted">Avg: {{ database_stats.avg_execution|floatformat:3 }}ms</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <h6 class="text-muted mb-2"><i class="bi bi-person-check"></i> Active Sessions</h6>
+                        <h3 class="mb-0">{{ active_sessions.count }}</h3>
+                        <small class="text-muted">last 30 min</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-graph-up-arrow"></i> Error Timeline (24h)</div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-end gap-1" style="height: 150px;">
+                            {% for item in error_timeline %}
+                            <div class="flex-grow-1 bg-{% if item.count > 10 %}danger{% elif item.count > 5 %}warning{% else %}success{% endif %}" style="height: {% if item.count == 0 %}5{% else %}{{ item.count }}{% endif %}px;" title="{{ item.label }}: {{ item.count }} errors" data-bs-toggle="tooltip"></div>
+                            {% endfor %}
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <small class="text-muted">{{ error_timeline.0.label }}</small>
+                            <small class="text-muted">{{ error_timeline.23.label }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-pie-chart"></i> Error by Type</div>
+                    <div class="card-body">
+                        {% for item in error_by_type %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-{% if item.count > 20 %}danger{% elif item.count > 10 %}warning{% else %}secondary{% endif %}">{{ item.error_type }}</span>
+                            <span class="fw-bold">{{ item.count }}</span>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">No errors recorded</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#errors"><i class="bi bi-exclamation-triangle"></i> Error Logs</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#urls"><i class="bi bi-link-45deg"></i> URL Statistics</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#actions"><i class="bi bi-activity"></i> Action Logs</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#database"><i class="bi bi-database"></i> Database</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#sessions"><i class="bi bi-people"></i> Sessions</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="errors">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-list-ul"></i> Recent Error Logs ({{ error_stats.unresolved }} unresolved)</span>
+                        <button class="btn btn-sm btn-outline-primary" onclick="location.reload()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Method</th>
+                                    <th>Path</th>
+                                    <th>User</th>
+                                    <th>IP</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for error in recent_errors %}
+                                <tr class="error-row {% if not error.resolved %}table-danger{% endif %}">
+                                    <td><small>{{ error.timestamp|date:"Y-m-d H:i:s" }}</small></td>
+                                    <td><span class="badge bg-{% if error.status_code >= 500 %}danger{% elif error.status_code >= 400 %}warning{% else %}info{% endif %}">{{ error.error_type }}</span></td>
+                                    <td>
+                                        {% if error.resolved %}
+                                        <span class="badge bg-success">Resolved</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">Open</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge bg-secondary">{{ error.method }}</span></td>
+                                    <td><small>{{ error.path|truncatechars:40 }}</small></td>
+                                    <td><small>{{ error.user|default:"Anonymous" }}</small></td>
+                                    <td><small>{{ error.ip_address|default:"-" }}</small></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#errorModal{{ error.id }}"><i class="bi bi-eye"></i></button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="copyError({{ error.id }})" title="Copy error"><i class="bi bi-clipboard"></i></button>
+                                        {% if not error.resolved %}
+                                        <button class="btn btn-sm btn-outline-success" onclick="resolveError({{ error.id }})"><i class="bi bi-check-lg"></i></button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="8" class="text-center text-muted py-4">No errors recorded</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="urls">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-link-45deg"></i> Top URLs by Hit Count</div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>Path</th>
+                                    <th>Method</th>
+                                    <th>Hits</th>
+                                    <th>Avg (ms)</th>
+                                    <th>Min (ms)</th>
+                                    <th>Max (ms)</th>
+                                    <th>Errors</th>
+                                    <th>Last Accessed</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for url in top_urls %}
+                                <tr>
+                                    <td><small>{{ url.path }}</small></td>
+                                    <td><span class="badge bg-secondary">{{ url.method }}</span></td>
+                                    <td><strong>{{ url.hit_count }}</strong></td>
+                                    <td>{{ url.avg_response_time|floatformat:2 }}</td>
+                                    <td>{{ url.min_response_time|floatformat:2 }}</td>
+                                    <td>{{ url.max_response_time|floatformat:2 }}</td>
+                                    <td><span class="text-{% if url.error_count > 10 %}danger{% elif url.error_count > 5 %}warning{% else %}muted{% endif %}">{{ url.error_count }}</span></td>
+                                    <td><small>{{ url.last_accessed|date:"Y-m-d H:i" }}</small></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="8" class="text-center text-muted py-4">No URL data recorded</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="actions">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="mb-0">{{ action_stats.last_7_days }}</h5>
+                                <small class="text-muted">Actions (7d)</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="mb-0">{{ action_stats.last_30_days }}</h5>
+                                <small class="text-muted">Actions (30d)</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>Top Actions</h6>
+                                {% for action in action_stats.top_actions %}
+                                <span class="badge bg-primary me-1">{{ action.action_type }}: {{ action.count }}</span>
+                                {% empty %}
+                                <span class="text-muted">No data</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="database">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="card text-center border-primary">
+                            <div class="card-body">
+                                <h5 class="text-primary mb-0">{{ database_stats.total_operations }}</h5>
+                                <small class="text-muted">Total Operations</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center border-success">
+                            <div class="card-body">
+                                <h5 class="text-success mb-0">{{ database_stats.total_records }}</h5>
+                                <small class="text-muted">Records Affected</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center border-warning">
+                            <div class="card-body">
+                                <h5 class="text-warning mb-0">{{ database_stats.avg_execution|floatformat:3 }}ms</h5>
+                                <small class="text-muted">Avg Execution</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center border-danger">
+                            <div class="card-body">
+                                <h5 class="text-danger mb-0">{{ database_stats.total_errors }}</h5>
+                                <small class="text-muted">Failed Operations</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-database"></i> Recent Database Operations</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Operation</th>
+                                    <th>Table</th>
+                                    <th>Records</th>
+                                    <th>Duration (ms)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for op in database_stats.recent_operations %}
+                                <tr>
+                                    <td><small>{{ op.timestamp|date:"H:i:s" }}</small></td>
+                                    <td><span class="badge bg-{% if op.operation == 'SELECT' %}info{% elif op.operation == 'INSERT' %}success{% elif op.operation == 'UPDATE' %}warning{% else %}danger{% endif %}">{{ op.operation }}</span></td>
+                                    <td><small>{{ op.table_name }}</small></td>
+                                    <td>{{ op.record_count }}</td>
+                                    <td>{{ op.execution_time|floatformat:3 }}</td>
+                                    <td>{% if op.success %}<i class="bi bi-check-circle text-success"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="6" class="text-center text-muted">No database operations recorded</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="sessions">
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h5 class="mb-0"><i class="bi bi-people"></i> {{ active_sessions.count }} Active Sessions</h5>
+                                <small class="text-muted">Active in the last 30 minutes</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-person-badge"></i> Active Users</div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>User</th>
+                                    <th>IP Address</th>
+                                    <th>User Agent</th>
+                                    <th>Last Activity</th>
+                                    <th>Session Started</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for session in active_sessions.sessions %}
+                                <tr>
+                                    <td><strong>{{ session.user.full_name|default:session.user }}</strong></td>
+                                    <td><code>{{ session.ip_address|default:"-" }}</code></td>
+                                    <td><small class="text-muted">{{ session.user_agent|truncatechars:50 }}</small></td>
+                                    <td>{{ session.last_activity|timesince }} ago</td>
+                                    <td><small>{{ session.created_at|date:"H:i:s" }}</small></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="text-center text-muted py-4">No active sessions</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% for error in recent_errors %}
+    <div class="modal fade" id="errorModal{{ error.id }}" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> Error Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3"><strong>Timestamp:</strong><br>{{ error.timestamp }}</div>
+                        <div class="col-md-3"><strong>Status:</strong><br><span class="badge bg-{% if error.status_code >= 500 %}danger{% else %}warning{% endif %}">{{ error.status_code }}</span></div>
+                        <div class="col-md-3"><strong>Method:</strong><br><span class="badge bg-secondary">{{ error.method }}</span></div>
+                        <div class="col-md-3"><strong>Type:</strong><br><span class="badge bg-danger">{{ error.error_type }}</span></div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4"><strong>Path:</strong><br><code>{{ error.path }}</code></div>
+                        <div class="col-md-4"><strong>User:</strong><br>{{ error.user|default:"Anonymous" }}</div>
+                        <div class="col-md-4"><strong>IP:</strong><br>{{ error.ip_address|default:"-" }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Error Message:</strong>
+                        <div class="alert alert-danger mt-2">{{ error.error_message }}</div>
+                    </div>
+                    {% if error.stack_trace %}
+                    <div class="mb-3">
+                        <strong>Stack Trace:</strong>
+                        <pre>{{ error.stack_trace }}</pre>
+                    </div>
+                    {% endif %}
+                    {% if error.request_data %}
+                    <div class="mb-3">
+                        <strong>Request Data:</strong>
+                        <pre class="json-data">{{ error.request_data|pprint }}</pre>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    {% if error.resolved %}
+                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> Resolved by {{ error.resolved_by }} at {{ error.resolved_at }}</span>
+                    {% else %}
+                    <button class="btn btn-success" onclick="resolveError({{ error.id }})"><i class="bi bi-check-lg"></i> Mark Resolved</button>
+                    {% endif %}
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        async function copyError(errorId) {
+            try {
+                const response = await fetch(`/errors/${errorId}/`);
+                const data = await response.json();
+                const text = formatErrorForCopy(data);
+                await navigator.clipboard.writeText(text);
+                showToast('Error details copied to clipboard');
+            } catch (err) {
+                alert('Failed to copy: ' + err);
+            }
+        }
+
+        function formatErrorForCopy(data) {
+            return `[${data.timestamp}] ${data.status_code} ${data.method} ${data.path}
+Exception: ${data.error_type}
+Message: ${data.error_message}
+User: ${data.user || 'Anonymous'}
+IP: ${data.ip_address || 'N/A'}
+User Agent: ${data.user_agent || 'N/A'}
+Stack Trace:
+${data.stack_trace || 'No stack trace available'}`;
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'position-fixed bottom-0 end-0 p-3';
+            toast.style.zIndex = '9999';
+            toast.innerHTML = `
+                <div class="toast show align-items-center text-white bg-success border-0" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body"><i class="bi bi-check-circle"></i> ${message}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.querySelector('.toast').classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 2000);
+        }
+
+        function resolveError(errorId) {
+            fetch(`/errors/${errorId}/resolve/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            })
+            .catch(err => alert('Request failed: ' + err));
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (el) {
+                return new bootstrap.Tooltip(el);
+            });
+        });
+    </script>
+</body>
+</html>

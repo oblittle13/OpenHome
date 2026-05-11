@@ -1,0 +1,255 @@
+.container {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.timeGutter {
+  border-right: 1px solid var(--color-border);
+}
+
+.dayHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 4px;
+  border-right: 1px solid var(--color-border-light);
+  min-height: 60px;
+}
+
+.dayHeader:last-child {
+  border-right: none;
+}
+
+.today {
+  background: var(--color-primary-50);
+}
+
+.dayName {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.dayNumber {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-top: 2px;
+}
+
+.todayNumber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--color-primary);
+  color: white;
+  border-radius: 50%;
+}
+
+.taskCount {
+  font-size: 0.5625rem;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+.body {
+  display: flex;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.timeColumn {
+  flex-shrink: 0;
+  width: 60px;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.timeSlot {
+  position: relative;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.timeLabel {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  font-size: 0.5625rem;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  padding: 0 2px;
+}
+
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  flex: 1;
+}
+
+.dayColumn {
+  position: relative;
+  border-right: 1px solid var(--color-border-light);
+  min-height: calc(60px * 24);
+  cursor: pointer;
+}
+
+.dayColumn:last-child {
+  border-right: none;
+}
+
+.todayColumn {
+  background: var(--color-primary-25);
+}
+
+.hoursGrid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hourLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-border-light);
+}
+
+.eventsContainer {
+  position: relative;
+  padding: 0 2px;
+}
+
+.eventBlock {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--color-primary);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eventBlock:hover {
+  transform: scale(1.02);
+  box-shadow: var(--shadow-md);
+  z-index: 5;
+}
+
+.eventTime {
+  font-size: 0.5625rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.eventTitle {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .header {
+    grid-template-columns: 50px repeat(7, 1fr);
+  }
+
+  .timeGutter,
+  .timeColumn {
+    width: 50px;
+  }
+
+  .dayHeader {
+    padding: 6px 2px;
+    min-height: 50px;
+  }
+
+  .dayName {
+    font-size: 0.5625rem;
+  }
+
+  .dayNumber {
+    font-size: 0.9375rem;
+  }
+
+  .todayNumber {
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+  }
+
+  .dayColumn {
+    min-height: calc(50px * 24);
+  }
+
+  .timeSlot {
+    height: 50px;
+  }
+
+  .timeLabel {
+    font-size: 0.5rem;
+    right: 4px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .header {
+    grid-template-columns: 70px repeat(7, 1fr);
+  }
+
+  .timeGutter,
+  .timeColumn {
+    width: 70px;
+  }
+
+  .dayHeader {
+    padding: 12px 6px;
+  }
+
+  .dayName {
+    font-size: 0.75rem;
+  }
+
+  .dayNumber {
+    font-size: 1.25rem;
+  }
+
+  .eventBlock {
+    left: 6px;
+    right: 6px;
+  }
+
+  .eventTime {
+    font-size: 0.625rem;
+  }
+
+  .eventTitle {
+    font-size: 0.75rem;
+  }
+}

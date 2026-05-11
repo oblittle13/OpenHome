@@ -1,0 +1,209 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+  max-width: 640px;
+  width: 100%;
+}
+
+.backBtn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+}
+
+.backBtn:hover {
+  text-decoration: underline;
+}
+
+.page h1 {
+  font-size: clamp(1.125rem, 4vw, 1.5rem);
+  margin-bottom: 16px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.field input,
+.field textarea,
+.field select {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  background: var(--color-surface);
+  width: 100%;
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.field textarea {
+  resize: vertical;
+  font-family: inherit;
+  min-height: 80px;
+}
+
+.inputError {
+  border-color: var(--color-error) !important;
+}
+
+.multiSelect {
+  min-height: 100px;
+}
+
+.hint {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.error {
+  font-size: 0.75rem;
+  color: var(--color-error);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.recurringSection {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.recurringFields {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.submitBtn {
+  padding: 11px 20px;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 6px;
+  width: 100%;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.submitBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (min-width: 640px) {
+  .page h1 {
+    font-size: 1.5rem;
+    margin-bottom: 24px;
+  }
+
+  .form {
+    gap: 20px;
+  }
+
+  .field label {
+    font-size: 0.875rem;
+  }
+
+  .field input,
+  .field textarea,
+  .field select {
+    padding: 10px 12px;
+    font-size: 0.9375rem;
+  }
+
+  .field textarea {
+    min-height: 100px;
+  }
+
+  .row {
+    gap: 16px;
+  }
+
+  .recurringSection {
+    padding: 16px;
+  }
+
+  .recurringFields {
+    margin-top: 16px;
+    gap: 12px;
+  }
+
+  .submitBtn {
+    width: auto;
+    padding: 12px 24px;
+    font-size: 1rem;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .backBtn {
+    font-size: 0.75rem;
+  }
+
+  .row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .recurringFields {
+    gap: 8px;
+  }
+}

@@ -1,0 +1,289 @@
+.page {
+  animation: fadeIn 0.3s ease-out;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.titleRow h1 {
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-weight: 700;
+}
+
+.viewToggle {
+  display: flex;
+  gap: 2px;
+  background: var(--color-bg);
+  padding: 3px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+}
+
+.viewToggle button {
+  padding: 6px 12px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viewToggle button:hover {
+  color: var(--color-text-primary);
+}
+
+.viewToggle button.active {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.controls button {
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-secondary);
+}
+
+.controls button:hover {
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+
+.controls button svg {
+  flex-shrink: 0;
+}
+
+.currentPeriod {
+  font-weight: 600;
+  font-size: 1rem;
+  min-width: 140px;
+  text-align: center;
+  color: var(--color-text-primary);
+}
+
+.todayBtn {
+  background: var(--color-primary-50) !important;
+  color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+  font-weight: 600;
+}
+
+.todayBtn:hover {
+  background: var(--color-primary-100) !important;
+}
+
+.createBtn {
+  background: var(--color-primary) !important;
+  color: white !important;
+  border-color: var(--color-primary) !important;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.createBtn:hover {
+  opacity: 0.9;
+  background: var(--color-primary) !important;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.filterGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filterLabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.filterToggle {
+  display: flex;
+  gap: 2px;
+  background: var(--color-bg);
+  padding: 2px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+}
+
+.filterToggle button {
+  padding: 5px 10px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all 0.2s;
+}
+
+.filterToggle button:hover {
+  color: var(--color-text-primary);
+}
+
+.filterToggle button.active {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.sortSelect {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.sortSelect:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 60px 20px;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .titleRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .titleRow h1 {
+    text-align: center;
+  }
+
+  .viewToggle {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .viewToggle button {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 8px;
+    font-size: 0.75rem;
+  }
+
+  .controls {
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .controls button:not(.todayBtn):not(.createBtn) {
+    padding: 8px 10px;
+  }
+
+  .currentPeriod {
+    flex: 1;
+    text-align: center;
+    font-size: 0.9375rem;
+    min-width: 0;
+  }
+
+  .createBtn {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .titleRow {
+    flex-wrap: nowrap;
+  }
+
+  .viewToggle button {
+    padding: 8px 16px;
+  }
+
+  .controls {
+    gap: 10px;
+  }
+
+  .controls button:not(.todayBtn):not(.createBtn) {
+    padding: 8px 14px;
+  }
+
+  .currentPeriod {
+    font-size: 1.125rem;
+    min-width: 180px;
+  }
+}

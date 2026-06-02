@@ -14,21 +14,26 @@
 }
 
 .header h1 {
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-size: 1.875rem;
 }
 
 .markAllBtn {
-  padding: 7px 14px;
+  min-height: 38px;
+  padding: 8px 14px;
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
   border-radius: var(--radius);
   font-size: 0.8125rem;
+  font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .markAllBtn:hover {
-  background: var(--color-bg);
+  background: var(--color-primary-50);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .loading,
@@ -47,30 +52,41 @@
 .card {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  background: var(--color-surface);
+  gap: 12px;
+  padding: 14px;
+  background: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   cursor: pointer;
   transition: all 0.2s;
   position: relative;
+  box-shadow: var(--shadow-sm);
 }
 
 .card:hover {
   border-color: var(--color-primary);
+  transform: translateY(-1px);
 }
 
 .card.unread {
   background: var(--color-primary-50);
-  border-color: var(--color-primary-light);
+  border-color: var(--color-primary);
 }
 
 .icon {
-  font-size: 1.25rem;
+  min-width: 44px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+  font-size: 0.6875rem;
+  font-weight: 800;
   flex-shrink: 0;
-  width: 28px;
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .content {
@@ -83,7 +99,7 @@
 
 .title {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -121,7 +137,7 @@
   }
 
   .header h1 {
-    font-size: 1.75rem;
+    font-size: 1.875rem;
   }
 
   .markAllBtn {
@@ -134,13 +150,12 @@
   }
 
   .card {
-    padding: 14px;
+    padding: 16px;
     gap: 12px;
   }
 
   .icon {
-    font-size: 1.5rem;
-    width: 32px;
+    min-width: 48px;
   }
 
   .title {
@@ -174,8 +189,7 @@
   }
 
   .icon {
-    font-size: 1.125rem;
-    width: 24px;
+    min-width: 42px;
   }
 
   .title {

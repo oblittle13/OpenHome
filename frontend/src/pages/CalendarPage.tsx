@@ -1,5 +1,6 @@
 import { useHousehold } from '@/contexts/HouseholdContext';
-import { format } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
+import { addDays, format, isSameMonth, isSameYear, startOfWeek } from 'date-fns';
 import {
   useCalendar,
   EventModal,
@@ -28,6 +29,7 @@ const FILTER_LABELS: Record<FilterType, string> = {
 
 export function CalendarPage() {
   const { currentHousehold, members } = useHousehold();
+  const navigate = useNavigate();
 
   const {
     currentDate,
@@ -126,16 +128,48 @@ export function CalendarPage() {
   };
 
   const getDateTitle = () => {
+    const formatRange = (start: Date, end: Date) => {
+      if (isSameMonth(start, end) && isSameYear(start, end)) {
+        return `${format(start, 'MMM d')} - ${format(end, 'd, yyyy')}`;
+      }
+      if (isSameYear(start, end)) {
+        return `${format(start, 'MMM d')} - ${format(end, 'MMM d, yyyy')}`;
+      }
+      return `${format(start, 'MMM d, yyyy')} - ${format(end, 'MMM d, yyyy')}`;
+    };
+
     switch (view) {
       case 'day':
-        return format(currentDate, 'MMMM d, yyyy');
+        return format(currentDate, 'EEEE, MMMM d, yyyy');
       case 'week':
+        return formatRange(startOfWeek(currentDate), addDays(startOfWeek(currentDate), 6));
       case '2week':
+        return formatRange(startOfWeek(currentDate), addDays(startOfWeek(currentDate), 13));
       case 'month':
       default:
         return format(currentDate, 'MMMM yyyy');
     }
   };
+
+  if (!currentHousehold) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.emptyState}>
+          <div className={styles.emptyIcon}>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+          </div>
+          <h1>Calendar</h1>
+          <p>Select or create a household before scheduling events.</p>
+          <button type="button" className={styles.createBtn} onClick={() => navigate('/household/settings')}>
+            Household Settings
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -238,6 +272,10 @@ export function CalendarPage() {
         <TaskModal
           task={selectedTask}
           onClose={closeTaskModal}
+          onEdit={(task) => {
+            closeTaskModal();
+            navigate(`/tasks/${task.id}/edit`);
+          }}
           onComplete={handleCompleteTask}
         />
       )}

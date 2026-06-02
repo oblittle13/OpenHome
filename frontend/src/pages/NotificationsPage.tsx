@@ -32,14 +32,14 @@ export function NotificationsPage() {
     } catch {}
   }
 
-  const getTypeIcon = (type: string) => {
-    if (type.includes('task')) return '✓'
-    if (type.includes('event')) return '📅'
-    if (type.includes('reminder')) return '✉️'
-    if (type.includes('budget')) return '💰'
-    if (type.includes('receipt')) return '🧾'
-    if (type.includes('member')) return '👤'
-    return '🔔'
+  const getTypeLabel = (type: string) => {
+    if (type.includes('task')) return 'TASK'
+    if (type.includes('event')) return 'EVENT'
+    if (type.includes('reminder')) return 'REM'
+    if (type.includes('budget')) return 'BUD'
+    if (type.includes('receipt')) return 'RCT'
+    if (type.includes('member')) return 'MEM'
+    return 'INFO'
   }
 
   if (isLoading) return <div className={styles.loading}>Loading...</div>
@@ -56,7 +56,7 @@ export function NotificationsPage() {
         <div className={styles.list}>
           {notifications.map(n => (
             <div key={n.id} className={`${styles.card} ${!n.is_read ? styles.unread : ''}`} onClick={() => handleMarkRead(n.id)}>
-              <span className={styles.icon}>{getTypeIcon(n.notification_type)}</span>
+              <span className={styles.icon}>{getTypeLabel(n.notification_type)}</span>
               <div className={styles.content}>
                 <span className={styles.title}>{n.title}</span>
                 <span className={styles.message}>{n.message}</span>

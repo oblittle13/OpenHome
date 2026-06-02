@@ -15,8 +15,13 @@ interface EventModalProps {
 }
 
 const PRESET_COLORS = [
-  '#6366F1', '#8B5CF6', '#EC4899', '#EF4444', '#F97316', '#EAB308', '#22C55E', '#14B8A6', '#3B82F6', '#6B7280'
+  '#0F766E', '#2563EB', '#7C3AED', '#DB2777', '#DC2626', '#EA580C', '#D97706', '#16A34A', '#0891B2', '#64748B'
 ];
+
+const toDateValue = (value: string) => value ? value.slice(0, 10) : '';
+const toDateTimeValue = (value: string) => value ? value.slice(0, 16) : '';
+const toAllDayStart = (value: string) => value ? `${value}T00:00` : '';
+const toAllDayEnd = (value: string) => value ? `${value}T23:59` : '';
 
 export function EventModal({ event, initialDate, members, onClose, onCreate, onUpdate, onDelete }: EventModalProps) {
   const [form, setForm] = useState<CalendarFormData>({
@@ -27,7 +32,7 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
     end_time: '',
     is_all_day: false,
     assigned_to: '',
-    color: '#6366F1',
+    color: '#0F766E',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -45,6 +50,18 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
   }, [eventStartDate]);
   const canEdit = isFutureEvent;
   const canDelete = isFutureEvent;
+  const eventTimeLabel = useMemo(() => {
+    if (!event || !eventStartDate || !eventEndDate) return '';
+    if (event.is_all_day) {
+      const start = format(eventStartDate, 'MMM d, yyyy');
+      const end = format(eventEndDate, 'MMM d, yyyy');
+      return start === end ? `All day, ${start}` : `All day, ${start} - ${end}`;
+    }
+    if (format(eventStartDate, 'yyyy-MM-dd') === format(eventEndDate, 'yyyy-MM-dd')) {
+      return `${format(eventStartDate, 'MMM d, yyyy h:mm a')} - ${format(eventEndDate, 'h:mm a')}`;
+    }
+    return `${format(eventStartDate, 'MMM d, yyyy h:mm a')} - ${format(eventEndDate, 'MMM d, yyyy h:mm a')}`;
+  }, [event, eventStartDate, eventEndDate]);
 
   useEffect(() => {
     setShowEditForm(false);
@@ -72,6 +89,10 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title || !form.start_time) return;
+    const startDate = toDateValue(form.start_time);
+    const endDate = toDateValue(form.end_time || form.start_time);
+    const startTime = form.is_all_day ? toAllDayStart(startDate) : form.start_time;
+    const endTime = form.is_all_day ? toAllDayEnd(endDate || startDate) : form.end_time || form.start_time;
     setIsSubmitting(true);
     try {
       if (event) {
@@ -79,14 +100,18 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
           title: form.title,
           description: form.description || undefined,
           location: form.location || undefined,
-          start_time: form.start_time,
-          end_time: form.end_time || form.start_time,
+          start_time: startTime,
+          end_time: endTime,
           is_all_day: form.is_all_day,
           assigned_to: form.assigned_to ? parseInt(form.assigned_to) : undefined,
           color: form.color,
         });
       } else {
-        await onCreate(form);
+        await onCreate({
+          ...form,
+          start_time: startTime,
+          end_time: endTime,
+        });
       }
     } finally {
       setIsSubmitting(false);
@@ -106,8 +131,14 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
   const handleAllDayChange = (checked: boolean) => {
     setForm(prev => {
       if (checked) {
-        const dateStr = prev.start_time ? prev.start_time.split('T')[0] + 'T00:00' : '';
-        return { ...prev, is_all_day: true, end_time: dateStr };
+        const startDate = toDateValue(prev.start_time);
+        const endDate = toDateValue(prev.end_time || prev.start_time);
+        return {
+          ...prev,
+          is_all_day: true,
+          start_time: toAllDayStart(startDate),
+          end_time: toAllDayEnd(endDate || startDate),
+        };
       }
       return { ...prev, is_all_day: false };
     });
@@ -127,7 +158,7 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
           </button>
         </div>
 
-        {event && !showDeleteConfirm && !showEditForm ? (
+        {showDeleteConfirm ? null : event && !showEditForm ? (
           <div className={styles.eventView}>
             <div className={styles.eventHeader} style={{ borderLeftColor: event.color }}>
               <div className={styles.eventStatus}>
@@ -138,7 +169,7 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
               {event.description && <p className={styles.eventDescription}>{event.description}</p>}
               <div className={styles.eventMeta}>
                 <span className={styles.eventTime}>
-                  {event.is_all_day ? 'All Day' : `${format(eventStartDate!, 'MMM d, yyyy h:mm a')} - ${format(eventEndDate!, 'h:mm a')}`}
+                  {eventTimeLabel}
                 </span>
                 {event.location && (
                   <span className={styles.eventLocation}>
@@ -200,8 +231,14 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
                 <input
                   type={form.is_all_day ? 'date' : 'datetime-local'}
                   id="start_time"
-                  value={form.start_time}
-                  onChange={e => setForm(p => ({ ...p, start_time: e.target.value }))}
+                  value={form.is_all_day ? toDateValue(form.start_time) : toDateTimeValue(form.start_time)}
+                  onChange={e => setForm(p => {
+                    const nextStart = p.is_all_day ? toAllDayStart(e.target.value) : e.target.value;
+                    const nextEnd = !p.end_time || p.end_time < nextStart
+                      ? p.is_all_day ? toAllDayEnd(e.target.value) : nextStart
+                      : p.end_time;
+                    return { ...p, start_time: nextStart, end_time: nextEnd };
+                  })}
                   required
                 />
               </div>
@@ -210,9 +247,9 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
                 <input
                   type={form.is_all_day ? 'date' : 'datetime-local'}
                   id="end_time"
-                  value={form.end_time}
-                  onChange={e => setForm(p => ({ ...p, end_time: e.target.value }))}
-                  min={form.start_time}
+                  value={form.is_all_day ? toDateValue(form.end_time || form.start_time) : toDateTimeValue(form.end_time)}
+                  onChange={e => setForm(p => ({ ...p, end_time: p.is_all_day ? toAllDayEnd(e.target.value) : e.target.value }))}
+                  min={form.is_all_day ? toDateValue(form.start_time) : form.start_time}
                 />
               </div>
             </div>

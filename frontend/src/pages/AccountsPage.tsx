@@ -14,7 +14,7 @@ const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 
-const emptyForm = { name: '', account_type: 'checking' as AccountType, balance: '', credit_limit: '', color: '#6366F1', notes: '' }
+const emptyForm = { name: '', account_type: 'checking' as AccountType, balance: '', credit_limit: '', color: '#0F766E', notes: '' }
 
 export function AccountsPage() {
   const { currentHousehold } = useHousehold()

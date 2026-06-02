@@ -14,7 +14,7 @@ export function SendReminderPage() {
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [tasks, setTasks] = useState<{ id: number; title: string }[]>([])
-  const [receipts, setReceipts] = useState<{ id: number; merchant: string; total_amount: number }[]>([])
+  const [receipts, setReceipts] = useState<{ id: number; merchant: string; total_amount: string }[]>([])
   const [relatedTaskId, setRelatedTaskId] = useState<number | undefined>()
   const [relatedReceiptId, setRelatedReceiptId] = useState<number | undefined>()
 
@@ -40,12 +40,10 @@ export function SendReminderPage() {
       }
       if (relatedTaskId) data.related_task_id = relatedTaskId
       if (relatedReceiptId) data.related_receipt_id = relatedReceiptId
-      console.log('Sending reminder data:', JSON.stringify(data, null, 2))
       await notificationService.sendReminder(data)
       toast.success('Reminder sent!')
       navigate('/notifications')
     } catch (err: unknown) {
-      console.error('Reminder error:', err)
       toast.error('Failed to send reminder')
     } finally {
       setIsLoading(false)

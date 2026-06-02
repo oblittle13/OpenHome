@@ -58,10 +58,10 @@ export function DashboardPage() {
   const upcomingTasks = tasks.filter(t => !t.is_overdue && !dueTodayTasks.includes(t))
 
   const quickActions = [
-    { label: 'Create Task', icon: '✓', action: () => navigate('/tasks/new') },
-    { label: 'Create Event', icon: '📅', action: () => navigate('/calendar') },
-    { label: 'Add Receipt', icon: '🧾', action: () => navigate('/receipts/new') },
-    { label: 'Send Reminder', icon: '✉️', action: () => navigate('/notifications/reminders/new') },
+    { label: 'Create Task', icon: '+', action: () => navigate('/tasks/new') },
+    { label: 'Create Event', icon: '+', action: () => navigate('/calendar') },
+    { label: 'Add Receipt', icon: '+', action: () => navigate('/receipts/new') },
+    { label: 'Send Reminder', icon: '+', action: () => navigate('/notifications/reminders/new') },
   ]
 
   if (!currentHousehold) {

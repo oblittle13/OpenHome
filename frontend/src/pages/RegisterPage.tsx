@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTheme } from '@/contexts/ThemeContext'
 import toast from 'react-hot-toast'
 import styles from './LoginPage.module.css'
 
@@ -9,6 +10,7 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
   const { register } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
 
   const validate = () => {
@@ -53,17 +55,12 @@ export function RegisterPage() {
 
   return (
     <div className={styles.container}>
+      <button className={styles.themeToggle} type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+        {theme === 'dark' ? 'Light' : 'Dark'}
+      </button>
       <div className={styles.card}>
         <div className={styles.logo}>
-          <svg width="48" height="48" viewBox="0 0 100 100" fill="none">
-            <ellipse cx="50" cy="40" rx="28" ry="24" fill="url(#regGrad)"/>
-            <circle cx="40" cy="36" r="5" fill="white"/><circle cx="60" cy="36" r="5" fill="white"/>
-            <circle cx="40" cy="36" r="2.5" fill="#1E1B4B"/><circle cx="60" cy="36" r="2.5" fill="#1E1B4B"/>
-            <ellipse cx="50" cy="45" rx="6" ry="4" fill="#A78BFA"/>
-            <path d="M22 42 Q15 55 18 68 Q20 72 23 68 Q25 58 28 50" fill="url(#regGrad)" opacity="0.9"/>
-            <path d="M78 42 Q85 55 82 68 Q80 72 77 68 Q75 58 72 50" fill="url(#regGrad)" opacity="0.9"/>
-            <defs><linearGradient id="regGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#8B5CF6"/><stop offset="100%" stopColor="#6366F1"/></linearGradient></defs>
-          </svg>
+          <div className={styles.brandMark}>OH</div>
           <h1>Create Account</h1>
         </div>
         <p className={styles.subtitle}>Join OpenHome and organize your household</p>

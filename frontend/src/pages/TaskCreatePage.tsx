@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useHousehold } from '@/contexts/HouseholdContext'
 import { taskService } from '@/services/taskService'
 import toast from 'react-hot-toast'
+import type { Task } from '@/types'
 import styles from './TaskCreatePage.module.css'
 
 export function TaskCreatePage() {
@@ -112,7 +113,7 @@ export function TaskCreatePage() {
         {form.status === 'blocked' && (
           <div className={styles.field}>
             <label>Blocked By (select tasks that must complete first)</label>
-            <select multiple value={blockedBy} onChange={e => setBlockedBy(Array.from(e.target.selectedOptions, o => parseInt(o.value)))} className={styles.multiSelect}>
+            <select multiple value={blockedBy.map(String)} onChange={e => setBlockedBy(Array.from(e.target.selectedOptions, o => parseInt(o.value)))} className={styles.multiSelect}>
               {blockerTasks.length === 0 && <option disabled>No available tasks to select</option>}
               {blockerTasks.map(t => <option key={t.id} value={t.id}>{t.title} ({t.status})</option>)}
             </select>

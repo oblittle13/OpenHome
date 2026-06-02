@@ -8,7 +8,7 @@ export function HouseholdSettingsPage() {
   const { currentHousehold, households, createHousehold, leaveHousehold, fetchHouseholds } = useHousehold()
   const navigate = useNavigate()
   const [showCreate, setShowCreate] = useState(false)
-  const [form, setForm] = useState({ name: '', description: '', color: '#6366F1' })
+  const [form, setForm] = useState({ name: '', description: '', color: '#0F766E' })
   const [isLoading, setIsLoading] = useState(false)
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -20,7 +20,7 @@ export function HouseholdSettingsPage() {
       toast.success('Household created!')
       fetchHouseholds()
       setShowCreate(false)
-      setForm({ name: '', description: '', color: '#6366F1' })
+      setForm({ name: '', description: '', color: '#0F766E' })
     } catch { toast.error('Failed to create household') } finally { setIsLoading(false) }
   }
 

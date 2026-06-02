@@ -13,12 +13,14 @@
 .modal {
   background: var(--color-surface);
   border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
   width: 100%;
   max-width: 480px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
   animation: slideIn 0.2s;
+  box-shadow: var(--shadow-xl);
 }
 
 .header {
@@ -93,12 +95,12 @@
 
 .overdueBadge {
   background: var(--color-error);
-  color: white;
+  color: var(--color-text-inverse);
 }
 
 .completedBadge {
   background: var(--color-success);
-  color: white;
+  color: var(--color-text-inverse);
 }
 
 .taskTitle {
@@ -218,7 +220,7 @@
 
 .editBtn {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border: none;
 }
 
@@ -228,7 +230,7 @@
 
 .completeBtn {
   background: var(--color-success);
-  color: white;
+  color: var(--color-text-inverse);
   border: none;
 }
 

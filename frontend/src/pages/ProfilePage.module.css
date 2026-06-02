@@ -5,7 +5,7 @@
 }
 
 .page h1 {
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-size: 1.875rem;
   margin-bottom: 16px;
 }
 
@@ -26,7 +26,7 @@
   height: 64px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-  color: white;
+  color: var(--color-text-inverse);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,7 +84,7 @@
 .saveBtn {
   padding: 11px 20px;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border: none;
   border-radius: var(--radius);
   font-size: 0.9375rem;

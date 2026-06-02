@@ -7,7 +7,7 @@
 
 .sidebar {
   width: var(--sidebar-width);
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -17,14 +17,14 @@
   height: 100vh;
   z-index: 100;
   overflow-y: auto;
-  transition: transform 0.3s ease;
+  transition: transform 0.24s ease, background-color 0.2s ease;
 }
 
 .sidebarHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 14px;
+  padding: 14px 14px 12px;
   border-bottom: 1px solid var(--color-border-light);
   min-height: var(--header-height);
 }
@@ -33,64 +33,94 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+.logoMark {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 8px 18px rgba(15, 118, 110, 0.18));
 }
 
 .logoText {
-  font-size: 1.125rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  font-size: 1rem;
+  font-weight: 750;
+  color: var(--color-text-primary);
+  letter-spacing: 0;
+}
+
+.iconSvg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.closeBtn,
+.menuBtn,
+.headerButton {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .closeBtn {
   display: none;
-  width: 32px;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all 0.2s;
 }
 
-.closeBtn:hover {
-  background: var(--color-border);
-  color: var(--color-text-primary);
+.closeBtn:hover,
+.menuBtn:hover,
+.headerButton:hover {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.headerButton:active,
+.menuBtn:active,
+.closeBtn:active {
+  transform: translateY(1px);
 }
 
 .householdSelector {
-  padding: 12px 16px;
+  padding: 12px 14px;
   position: relative;
 }
 
 .householdButton {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
+  min-height: 42px;
   padding: 8px 10px;
-  background: var(--color-bg);
-  border: 2px solid var(--color-border);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  color: var(--color-text-primary);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .householdButton:hover {
   border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .householdDot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -104,84 +134,98 @@
   font-size: 0.8125rem;
 }
 
-.householdArrow {
-  font-size: 0.625rem;
+.householdArrow,
+.dropdownArrow {
+  display: flex;
   color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.householdArrow .iconSvg,
+.dropdownArrow .iconSvg {
+  width: 14px;
+  height: 14px;
+}
+
+.dropdown,
+.userDropdown {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  z-index: 200;
+  animation: fadeIn 0.14s ease-out;
 }
 
 .dropdown {
   position: absolute;
-  top: 100%;
-  left: 16px;
-  right: 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  z-index: 200;
-  overflow: hidden;
-  animation: fadeIn 0.15s ease-out;
+  top: calc(100% - 4px);
+  left: 14px;
+  right: 14px;
 }
 
-.dropdownItem {
+.dropdownItem,
+.userDropdownItem {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
   padding: 10px 12px;
   background: none;
   border: none;
   font-size: 0.8125rem;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease;
   text-align: left;
   color: var(--color-text-primary);
+  text-decoration: none;
 }
 
-.dropdownItem:hover {
+.dropdownItem:hover,
+.userDropdownItem:hover {
   background: var(--color-primary-50);
+  color: var(--color-primary);
 }
 
 .nav {
   flex: 1;
-  padding: 8px 12px;
+  padding: 6px 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .navItem {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 42px;
   padding: 9px 10px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 0.8125rem;
-  transition: all 0.2s;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
   position: relative;
-  min-height: 44px;
 }
 
 .navItem:hover {
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   color: var(--color-text-primary);
 }
 
 .navItemActive {
   background: var(--color-primary-50);
   color: var(--color-primary);
-}
-
-.navItemActive .navIcon {
-  color: var(--color-primary);
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .navIcon {
-  font-size: 1rem;
   width: 22px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
@@ -194,20 +238,20 @@
 
 .badge {
   background: var(--color-error);
-  color: white;
+  color: var(--color-text-inverse);
   font-size: 0.6875rem;
-  font-weight: 600;
-  padding: 2px 5px;
+  font-weight: 700;
+  padding: 2px 6px;
   border-radius: var(--radius-full);
-  min-width: 18px;
+  min-width: 19px;
   text-align: center;
   flex-shrink: 0;
 }
 
 .navDivider {
   height: 1px;
-  background: var(--color-border);
-  margin: 8px 0;
+  background: var(--color-border-light);
+  margin: 8px 8px;
 }
 
 .main {
@@ -221,16 +265,17 @@
 
 .header {
   height: var(--header-height);
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
   border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
+  padding: 0 20px;
   position: sticky;
   top: 0;
   z-index: 50;
-  gap: 12px;
+  gap: 14px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .headerLeft {
@@ -243,26 +288,12 @@
 
 .menuBtn {
   display: none;
-  width: 36px;
-  height: 36px;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font-size: 1.125rem;
-  cursor: pointer;
-  transition: all 0.2s;
   flex-shrink: 0;
 }
 
-.menuBtn:hover {
-  background: var(--color-border);
-}
-
 .headerHousehold {
-  font-weight: 600;
-  font-size: 0.8125rem;
+  font-weight: 700;
+  font-size: 0.875rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -271,40 +302,24 @@
 .headerRight {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .headerButton {
   position: relative;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  border-radius: var(--radius);
-  font-size: 1.125rem;
-  cursor: pointer;
-  transition: background 0.2s;
   text-decoration: none;
-  flex-shrink: 0;
-}
-
-.headerButton:hover {
-  background: var(--color-bg);
 }
 
 .notificationDot {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   width: 8px;
   height: 8px;
   background: var(--color-error);
   border-radius: 50%;
-  border: 2px solid var(--color-surface);
+  border: 2px solid var(--color-surface-elevated);
 }
 
 .userMenu {
@@ -314,87 +329,61 @@
 .userButton {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: none;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 10px 4px 4px;
+  background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
+  color: var(--color-text-primary);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   font-size: 0.8125rem;
-  max-width: 160px;
+  max-width: 190px;
 }
 
 .userButton:hover {
-  background: var(--color-bg);
+  background: var(--color-primary-50);
   border-color: var(--color-primary);
 }
 
 .avatar {
-  width: 26px;
-  height: 26px;
+  width: 29px;
+  height: 29px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-  color: white;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  color: var(--color-text-inverse);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
+  font-weight: 750;
   font-size: 0.75rem;
   flex-shrink: 0;
 }
 
 .userName {
-  font-weight: 500;
-  max-width: 80px;
+  font-weight: 650;
+  max-width: 100px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dropdownArrow {
-  font-size: 0.5625rem;
-  color: var(--color-text-muted);
-  flex-shrink: 0;
 }
 
 .userDropdown {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  min-width: 150px;
-  overflow: hidden;
-  z-index: 200;
-  animation: fadeIn 0.15s ease-out;
+  min-width: 168px;
 }
 
-.userDropdownItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 14px;
-  background: none;
-  border: none;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition: background 0.15s;
-  text-align: left;
-  color: var(--color-text-primary);
-  text-decoration: none;
-}
-
-.userDropdownItem:hover {
-  background: var(--color-bg);
+.userDropdownItem .iconSvg {
+  width: 17px;
+  height: 17px;
 }
 
 .content {
   flex: 1;
-  padding: 20px;
+  padding: 24px;
   width: 100%;
   min-width: 0;
 }
@@ -403,20 +392,14 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.56);
   z-index: 99;
-  animation: overlayFadeIn 0.2s ease;
-}
-
-@media (max-width: 1024px) {
-  .sidebar {
-    width: 260px;
-  }
+  animation: overlayFadeIn 0.18s ease;
 }
 
 @media (max-width: 768px) {
   .sidebar {
-    width: min(280px, 85vw);
+    width: min(292px, 86vw);
     transform: translateX(-100%);
     box-shadow: var(--shadow-xl);
   }
@@ -434,7 +417,7 @@
   }
 
   .menuBtn {
-    display: flex;
+    display: inline-flex;
   }
 
   .headerHousehold {
@@ -446,7 +429,7 @@
   }
 
   .closeBtn {
-    display: flex;
+    display: inline-flex;
   }
 
   .userName {
@@ -454,7 +437,7 @@
   }
 
   .content {
-    padding: 16px 12px;
+    padding: 18px 14px;
   }
 }
 
@@ -464,21 +447,24 @@
   }
 
   .headerRight {
-    gap: 2px;
+    gap: 6px;
   }
 
+  .closeBtn,
+  .menuBtn,
   .headerButton {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
   .userButton {
-    padding: 4px 6px;
+    padding: 3px;
+    min-height: 36px;
   }
 
   .avatar {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 
   .dropdownArrow {
@@ -486,17 +472,11 @@
   }
 
   .content {
-    padding: 12px 8px;
+    padding: 14px 10px;
   }
 
   .nav {
-    padding: 6px 8px;
-  }
-
-  .navItem {
-    padding: 8px;
-    gap: 10px;
-    min-height: 40px;
+    padding: 6px 8px 12px;
   }
 }
 
@@ -514,6 +494,6 @@
     left: 12px;
     right: 12px;
     width: auto;
-    top: calc(var(--header-height) + 4px);
+    top: calc(var(--header-height) + 6px);
   }
 }

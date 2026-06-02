@@ -104,7 +104,7 @@ export function TasksPage() {
                         {task.due_date && <span className={`${styles.due} ${task.is_overdue ? styles.overdue : ''}`}>{format(new Date(task.due_date), 'MMM d')}</span>}
                         {task.blocked_by && task.blocked_by.length > 0 && (
                           <span className={styles.blockedBy} title={`Blocked by ${task.blocked_by.length} task${task.blocked_by.length > 1 ? 's' : ''}`}>
-                            🔒 {task.blocked_by.length} blocker${task.blocked_by.length > 1 ? 's' : ''}
+                            {task.blocked_by.length} blocker{task.blocked_by.length > 1 ? 's' : ''}
                           </span>
                         )}
                       </div>

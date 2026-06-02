@@ -11,7 +11,7 @@ export function BudgetCategoriesPage() {
   const [categories, setCategories] = useState<Awaited<ReturnType<typeof budgetService.getCategories>>['results']>([])
   const [isLoading, setIsLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
-  const [form, setForm] = useState({ name: '', description: '', color: '#6366F1', monthly_limit: '' })
+  const [form, setForm] = useState({ name: '', description: '', color: '#0F766E', monthly_limit: '' })
 
   useEffect(() => {
     if (!currentHousehold) return
@@ -32,7 +32,7 @@ export function BudgetCategoriesPage() {
       const cat = await budgetService.createCategory({ household: currentHousehold.id, name: form.name, description: form.description, color: form.color, monthly_limit: form.monthly_limit || '0' })
       setCategories(prev => [...prev, cat])
       setShowModal(false)
-      setForm({ name: '', description: '', color: '#6366F1', monthly_limit: '' })
+      setForm({ name: '', description: '', color: '#0F766E', monthly_limit: '' })
       toast.success('Category created!')
     } catch { toast.error('Failed to create category') }
   }

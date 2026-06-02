@@ -302,7 +302,7 @@ export function ReceiptDetailPage() {
 
       {unallocatedTotal > 0 && (
         <div className={styles.alertBanner}>
-          <span>⚠️ ${unallocatedTotal.toFixed(2)} unallocated</span>
+          <span>${unallocatedTotal.toFixed(2)} unallocated</span>
           {selectedItems.length > 0 && (
             <button className={styles.assignBtn} onClick={() => setShowCategoryPicker(true)}>
               Assign {selectedItems.length} selected
@@ -329,7 +329,7 @@ export function ReceiptDetailPage() {
           <h4>Select Category</h4>
           <div className={styles.categoryList}>
             <button className={styles.categoryOption} onClick={() => handleBatchAssignCategory(null)}>
-              <span className={styles.categoryDot} style={{ background: '#ccc' }} />
+              <span className={styles.categoryDot} style={{ background: 'var(--color-border)' }} />
               <span>Uncategorized</span>
             </button>
             {categories.filter(c => c.is_active).map(cat => (
@@ -370,7 +370,7 @@ export function ReceiptDetailPage() {
                   <td>{item.name}</td>
                   <td>
                     {item.category ? (
-                      <span className={styles.categoryBadge} style={{ background: item.category_color || '#ccc' }}>{item.category_name}</span>
+                      <span className={styles.categoryBadge} style={{ background: item.category_color || 'var(--color-border)' }}>{item.category_name}</span>
                     ) : (
                       <span className={styles.uncategorized}>Uncategorized</span>
                     )}
@@ -395,11 +395,11 @@ export function ReceiptDetailPage() {
           <h3>Category Breakdown</h3>
           {receipt.category_breakdown.map((cat, idx) => (
             <div key={idx} className={styles.breakdownItem}>
-              <span className={styles.categoryDot} style={{ background: cat.category_color || '#ccc' }} />
+              <span className={styles.categoryDot} style={{ background: cat.category_color || 'var(--color-border)' }} />
               <span className={styles.breakdownName}>{cat.category_name || 'Uncategorized'}</span>
               <span className={styles.breakdownAmount}>${parseFloat(cat.amount).toFixed(2)}</span>
               <div className={styles.breakdownBar}>
-                <div className={styles.breakdownBarFill} style={{ width: `${(parseFloat(cat.amount) / parseFloat(receipt.total_amount)) * 100}%`, background: cat.category_color || '#ccc' }} />
+                <div className={styles.breakdownBarFill} style={{ width: `${(parseFloat(cat.amount) / parseFloat(receipt.total_amount)) * 100}%`, background: cat.category_color || 'var(--color-border)' }} />
               </div>
             </div>
           ))}

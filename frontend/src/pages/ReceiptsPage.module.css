@@ -14,13 +14,13 @@
 }
 
 .header h1 {
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-size: 1.875rem;
 }
 
 .createBtn {
   padding: 8px 16px;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border: none;
   border-radius: var(--radius);
   font-weight: 600;
@@ -74,13 +74,13 @@
 
 .filterBtnActive {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border-color: var(--color-primary);
 }
 
 .filterBtnActive:hover {
   background: var(--color-primary-dark);
-  color: white;
+  color: var(--color-text-inverse);
 }
 
 .statsRow {
@@ -91,7 +91,7 @@
 }
 
 .stat {
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 12px 16px;
@@ -112,19 +112,19 @@
 }
 
 .statWarning {
-  border-color: var(--color-warning, #f59e0b);
-  background: rgba(245, 158, 11, 0.05);
+  border-color: var(--color-warning);
+  background: var(--color-warning-50);
 }
 
 .statWarning .statValue {
-  color: var(--color-warning, #f59e0b);
+  color: var(--color-warning);
 }
 
 .unallocatedBadge {
   font-size: 0.75rem;
   padding: 2px 8px;
-  background: rgba(245, 158, 11, 0.1);
-  color: var(--color-warning, #f59e0b);
+  background: var(--color-warning-50);
+  color: var(--color-warning);
   border-radius: 999px;
   font-weight: 500;
 }
@@ -139,7 +139,7 @@
 .createBtnSmall {
   padding: 8px 16px;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border: none;
   border-radius: var(--radius);
   font-weight: 600;
@@ -155,7 +155,7 @@
 }
 
 .card {
-  background: var(--color-surface);
+  background: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 12px;

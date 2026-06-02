@@ -85,7 +85,7 @@ export function TaskDetailPage() {
           <h1>{task.title}</h1>
           <span className={`${styles.status} ${styles[task.status]}`}>{task.status.replace('_', ' ')}</span>
         </div>
-        {task.is_overdue && <div className={styles.overdueWarning}>⚠️ This task is overdue</div>}
+        {task.is_overdue && <div className={styles.overdueWarning}>This task is overdue</div>}
       </div>
 
       <div className={styles.grid}>
@@ -111,11 +111,11 @@ export function TaskDetailPage() {
           <div className={styles.card}>
             <h3>Actions</h3>
             {task.is_completed ? (
-              <button className={styles.actionBtn} onClick={handleReopen}>↩️ Reopen Task</button>
+              <button className={styles.actionBtn} onClick={handleReopen}>Reopen Task</button>
             ) : (
               <button className={`${styles.actionBtn} ${styles.complete}`} onClick={handleComplete}>✓ Complete Task</button>
             )}
-            <button className={styles.actionBtn} onClick={() => navigate(`/tasks/${id}/edit`)}>✏️ Edit Task</button>
+            <button className={styles.actionBtn} onClick={() => navigate(`/tasks/${id}/edit`)}>Edit Task</button>
           </div>
 
           <div className={styles.card}>

@@ -3,6 +3,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .weekdays {
@@ -89,7 +90,7 @@
 
 .today .dayNumber {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
 }
 
 .dayContent {
@@ -111,6 +112,10 @@
   overflow: hidden;
   min-width: 0;
   cursor: pointer;
+  border: none;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text-primary);
 }
 
 .eventItem {
@@ -121,6 +126,16 @@
 .taskItem {
   background: var(--color-bg);
   border-left: 2px solid var(--color-success);
+}
+
+.eventItem:hover,
+.taskItem:hover {
+  filter: brightness(0.98);
+}
+
+:global([data-theme='dark']) .eventItem:hover,
+:global([data-theme='dark']) .taskItem:hover {
+  filter: brightness(1.15);
 }
 
 .taskItem svg {
@@ -144,9 +159,14 @@
 
 .moreItems {
   font-size: 0.5625rem;
-  color: var(--color-text-muted);
+  color: var(--color-primary);
   padding: 2px 6px;
   cursor: pointer;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
 }
 
 @media (max-width: 640px) {

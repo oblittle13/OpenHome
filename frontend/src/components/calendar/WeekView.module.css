@@ -5,6 +5,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  box-shadow: var(--shadow-sm);
 }
 
 .header {
@@ -61,7 +62,7 @@
   width: 28px;
   height: 28px;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
   border-radius: 50%;
 }
 
@@ -69,6 +70,102 @@
   font-size: 0.5625rem;
   color: var(--color-text-muted);
   margin-top: 4px;
+}
+
+.allDayRow {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.allDayLabel {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 8px;
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.allDayCell {
+  min-height: 64px;
+  padding: 6px;
+  border-right: 1px solid var(--color-border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.allDayCell:last-child {
+  border-right: none;
+}
+
+.allDayCell:hover {
+  background: var(--color-bg);
+}
+
+.allDayEvent,
+.taskPill,
+.morePill {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 0.625rem;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.allDayEvent {
+  border: none;
+  border-left: 3px solid var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+.taskPill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-success);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+
+.taskPill.completed {
+  opacity: 0.65;
+}
+
+.taskPill.completed span {
+  text-decoration: line-through;
+}
+
+.taskPill svg {
+  flex-shrink: 0;
+  color: var(--color-success);
+}
+
+.allDayEvent span,
+.taskPill span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.morePill {
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 .body {
@@ -137,14 +234,16 @@
 .eventsContainer {
   position: relative;
   padding: 0 2px;
+  min-height: calc(60px * 24);
 }
 
 .eventBlock {
   position: absolute;
   left: 4px;
-  right: 4px;
+  width: calc(100% - 8px);
   padding: 4px 6px;
   border-radius: var(--radius);
+  border: none;
   border-left: 3px solid var(--color-primary);
   overflow: hidden;
   cursor: pointer;
@@ -152,6 +251,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  text-align: left;
+  font: inherit;
 }
 
 .eventBlock:hover {
@@ -175,14 +276,39 @@
   white-space: nowrap;
 }
 
+.continueMark {
+  color: var(--color-text-muted);
+}
+
 @media (max-width: 768px) {
   .header {
+    grid-template-columns: 50px repeat(7, 1fr);
+  }
+
+  .allDayRow {
     grid-template-columns: 50px repeat(7, 1fr);
   }
 
   .timeGutter,
   .timeColumn {
     width: 50px;
+  }
+
+  .allDayLabel {
+    padding: 6px 4px;
+    font-size: 0.5rem;
+  }
+
+  .allDayCell {
+    min-height: 58px;
+    padding: 4px;
+  }
+
+  .allDayEvent,
+  .taskPill,
+  .morePill {
+    padding: 2px 4px;
+    font-size: 0.5rem;
   }
 
   .dayHeader {
@@ -208,10 +334,6 @@
     min-height: calc(50px * 24);
   }
 
-  .timeSlot {
-    height: 50px;
-  }
-
   .timeLabel {
     font-size: 0.5rem;
     right: 4px;
@@ -220,6 +342,10 @@
 
 @media (min-width: 1280px) {
   .header {
+    grid-template-columns: 70px repeat(7, 1fr);
+  }
+
+  .allDayRow {
     grid-template-columns: 70px repeat(7, 1fr);
   }
 
@@ -241,8 +367,7 @@
   }
 
   .eventBlock {
-    left: 6px;
-    right: 6px;
+    width: calc(100% - 12px);
   }
 
   .eventTime {

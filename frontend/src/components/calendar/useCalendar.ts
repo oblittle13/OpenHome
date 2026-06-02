@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { calendarService } from '@/services/calendarService';
 import { taskService } from '@/services/taskService';
-import { format, addDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+import { format, addDays, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfDay, endOfDay } from 'date-fns';
 import toast from 'react-hot-toast';
 import type { CalendarEvent, Task } from '@/types';
 import type { CalendarView, CalendarFormData } from './calendarTypes';
+import { taskIsDueInRange } from './calendarUtils';
 
 export type FilterType = 'all' | 'events' | 'tasks';
 export type SortBy = 'default' | 'created_by' | 'assigned_to';
@@ -30,58 +31,57 @@ export function useCalendar({ householdId }: UseCalendarOptions) {
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [sortBy, setSortBy] = useState<SortBy>('default');
 
-  const fetchEvents = useCallback(async () => {
-    if (!householdId) return;
+  const getDateRange = useCallback(() => {
+    switch (view) {
+      case 'day':
+        return { start: startOfDay(currentDate), end: endOfDay(currentDate) };
+      case 'week':
+        return { start: startOfWeek(currentDate), end: endOfWeek(currentDate) };
+      case '2week': {
+        const start = startOfWeek(currentDate);
+        return { start, end: endOfDay(addDays(start, 13)) };
+      }
+      case 'month':
+      default: {
+        const monthStart = startOfMonth(currentDate);
+        const monthEnd = endOfMonth(currentDate);
+        return { start: startOfWeek(monthStart), end: endOfWeek(monthEnd) };
+      }
+    }
+  }, [currentDate, view]);
+
+  const fetchCalendarData = useCallback(async () => {
+    if (!householdId) {
+      setEvents([]);
+      setTasks([]);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     try {
-      const dateStr = format(currentDate, 'yyyy-MM-dd');
-      let data: CalendarEvent[];
-
-      switch (view) {
-        case 'day':
-          data = await calendarService.getDay(dateStr, householdId);
-          break;
-        case 'week':
-          data = await calendarService.getWeek(dateStr, householdId);
-          break;
-        case '2week':
-          data = await calendarService.getAgenda(
-            dateStr,
-            format(addDays(currentDate, 13), 'yyyy-MM-dd'),
-            householdId
-          );
-          break;
-        case 'month':
-        default:
-          data = await calendarService.getMonth(
-            currentDate.getFullYear(),
-            currentDate.getMonth() + 1,
-            householdId
-          );
-          break;
-      }
-      setEvents(data);
+      const range = getDateRange();
+      const start = format(range.start, "yyyy-MM-dd'T'HH:mm:ss");
+      const end = format(range.end, "yyyy-MM-dd'T'HH:mm:ss");
+      const [eventData, taskData] = await Promise.all([
+        calendarService.getAgenda(start, end, householdId),
+        taskService.getAll({
+          household: householdId,
+          due_date_from: start,
+          due_date_to: end,
+        }),
+      ]);
+      setEvents(eventData);
+      setTasks(taskData.results.filter((task: Task) => taskIsDueInRange(task, range.start, range.end)));
     } catch {
-      toast.error('Failed to load events');
+      toast.error('Failed to load calendar');
     } finally {
       setIsLoading(false);
     }
-  }, [currentDate, view, householdId]);
-
-  const fetchTasks = useCallback(async () => {
-    if (!householdId) return;
-    try {
-      const data = await taskService.getAll({ household: householdId });
-      setTasks(data.results.filter((t: Task) => t.due_date));
-    } catch {
-      // Ignore errors
-    }
-  }, [householdId]);
+  }, [getDateRange, householdId]);
 
   useEffect(() => {
-    fetchEvents();
-    fetchTasks();
-  }, [fetchEvents, fetchTasks]);
+    fetchCalendarData();
+  }, [fetchCalendarData]);
 
   const filteredEvents = useMemo(() => {
     if (filterType === 'tasks') return [];
@@ -111,10 +111,8 @@ export function useCalendar({ householdId }: UseCalendarOptions) {
         case '2week':
           return addDays(prev, -14);
         case 'month':
-        default: {
-          const start = startOfWeek(prev);
-          return addDays(start, -7);
-        }
+        default:
+          return addMonths(prev, -1);
       }
     });
   }, [view]);
@@ -129,10 +127,8 @@ export function useCalendar({ householdId }: UseCalendarOptions) {
         case '2week':
           return addDays(prev, 14);
         case 'month':
-        default: {
-          const end = endOfWeek(prev);
-          return addDays(end, 1);
-        }
+        default:
+          return addMonths(prev, 1);
       }
     });
   }, [view]);
@@ -196,58 +192,44 @@ export function useCalendar({ householdId }: UseCalendarOptions) {
       });
       toast.success('Event created!');
       closeCreateModal();
-      fetchEvents();
+      fetchCalendarData();
     } catch {
       toast.error('Failed to create event');
     }
-  }, [householdId, closeCreateModal, fetchEvents]);
+  }, [householdId, closeCreateModal, fetchCalendarData]);
 
   const handleUpdateEvent = useCallback(async (id: number, data: Partial<CalendarEvent>) => {
     try {
       await calendarService.update(id, data);
       toast.success('Event updated!');
       closeEventModal();
-      fetchEvents();
+      fetchCalendarData();
     } catch {
       toast.error('Failed to update event');
     }
-  }, [closeEventModal, fetchEvents]);
+  }, [closeEventModal, fetchCalendarData]);
 
   const handleDeleteEvent = useCallback(async (id: number) => {
     try {
       await calendarService.delete(id);
       toast.success('Event deleted!');
       closeEventModal();
-      fetchEvents();
+      fetchCalendarData();
     } catch {
       toast.error('Failed to delete event');
     }
-  }, [closeEventModal, fetchEvents]);
+  }, [closeEventModal, fetchCalendarData]);
 
   const handleCompleteTask = useCallback(async (taskId: number) => {
     try {
-      await taskService.update(taskId, { status: 'done' });
+      await taskService.complete(taskId);
       toast.success('Task completed!');
       closeTaskModal();
-      fetchTasks();
+      fetchCalendarData();
     } catch {
       toast.error('Failed to complete task');
     }
-  }, [closeTaskModal, fetchTasks]);
-
-  const getDateRange = useCallback(() => {
-    switch (view) {
-      case 'day':
-        return { start: currentDate, end: currentDate };
-      case 'week':
-        return { start: startOfWeek(currentDate), end: endOfWeek(currentDate) };
-      case '2week':
-        return { start: startOfWeek(currentDate), end: addDays(startOfWeek(currentDate), 13) };
-      case 'month':
-      default:
-        return { start: startOfMonth(currentDate), end: endOfMonth(currentDate) };
-    }
-  }, [currentDate, view]);
+  }, [closeTaskModal, fetchCalendarData]);
 
   return {
     currentDate,

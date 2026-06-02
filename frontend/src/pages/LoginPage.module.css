@@ -3,54 +3,88 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #EEF2FF 0%, #FAFBFC 50%, #F5F3FF 100%);
-  padding: 16px;
+  background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-soft) 100%);
+  padding: 18px;
+  position: relative;
+}
+
+.themeToggle {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  min-height: 36px;
+  padding: 0 13px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.themeToggle:hover {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .card {
-  background: white;
-  border-radius: var(--radius-xl);
-  padding: 24px;
+  background: var(--color-surface-elevated);
+  border-radius: var(--radius);
+  padding: 26px;
   width: 100%;
-  max-width: 420px;
+  max-width: 424px;
   box-shadow: var(--shadow-xl);
-  border: 1px solid var(--color-border-light);
+  border: 1px solid var(--color-border);
 }
 
 .logo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 8px;
 }
 
+.brandMark {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-primary-light), var(--color-primary), var(--color-accent));
+  color: var(--color-text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 850;
+  font-size: 0.9375rem;
+  box-shadow: 0 12px 28px rgba(15, 118, 110, 0.22);
+}
+
 .logo h1 {
-  font-size: clamp(1.25rem, 5vw, 2rem);
+  font-size: 2rem;
   font-weight: 800;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--color-text-primary);
   text-align: center;
 }
 
 .subtitle {
   text-align: center;
   color: var(--color-text-secondary);
-  margin-bottom: 20px;
-  font-size: 0.8125rem;
+  margin-bottom: 24px;
+  font-size: 0.9375rem;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .row {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .row .field {
@@ -61,34 +95,34 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .field label {
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
 .field input {
-  padding: 10px 12px;
+  padding: 12px 13px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  font-size: 0.875rem;
-  transition: all 0.2s;
-  background: var(--color-bg);
+  font-size: 0.9375rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
   width: 100%;
 }
 
 .field input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  box-shadow: 0 0 0 3px var(--color-primary-50);
 }
 
 .field input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .inputError {
@@ -101,22 +135,23 @@
 }
 
 .submitButton {
-  padding: 11px 20px;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-  color: white;
+  padding: 12px 20px;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
   border: none;
   border-radius: var(--radius);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 750;
   cursor: pointer;
-  transition: all 0.2s;
-  margin-top: 6px;
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  margin-top: 4px;
   width: 100%;
 }
 
 .submitButton:hover:not(:disabled) {
+  background: var(--color-primary-dark);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+  box-shadow: var(--shadow);
 }
 
 .submitButton:active:not(:disabled) {
@@ -125,14 +160,13 @@
 
 .submitButton:disabled {
   opacity: 0.7;
-  cursor: not-allowed;
 }
 
 .divider {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 16px 0;
+  margin: 18px 0;
   color: var(--color-text-muted);
   font-size: 0.75rem;
 }
@@ -152,13 +186,15 @@
 
 .demoButton {
   flex: 1;
+  min-height: 40px;
   padding: 9px 10px;
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   font-size: 0.8125rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
   color: var(--color-text-primary);
 }
 
@@ -169,20 +205,19 @@
 }
 
 .demoButton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .footer {
   text-align: center;
-  margin-top: 16px;
-  font-size: 0.8125rem;
+  margin-top: 18px;
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
 }
 
 .footer a {
   color: var(--color-primary);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .footer a:hover {
@@ -191,100 +226,44 @@
 
 @media (min-width: 640px) {
   .card {
-    padding: 32px 40px;
-  }
-
-  .logo {
-    gap: 12px;
-    margin-bottom: 8px;
-  }
-
-  .logo h1 {
-    font-size: 2rem;
-  }
-
-  .subtitle {
-    margin-bottom: 28px;
-    font-size: 0.9375rem;
+    padding: 34px 40px;
   }
 
   .form {
     gap: 18px;
   }
-
-  .row {
-    gap: 12px;
-  }
-
-  .field label {
-    font-size: 0.875rem;
-  }
-
-  .field input {
-    padding: 12px 14px;
-    font-size: 0.9375rem;
-  }
-
-  .error {
-    font-size: 0.8125rem;
-  }
-
-  .submitButton {
-    padding: 12px 24px;
-    font-size: 1rem;
-    margin-top: 8px;
-  }
-
-  .divider {
-    margin: 20px 0;
-    font-size: 0.8125rem;
-  }
-
-  .demoButtons {
-    gap: 8px;
-  }
-
-  .demoButton {
-    padding: 10px 12px;
-    font-size: 0.875rem;
-  }
-
-  .footer {
-    margin-top: 20px;
-    font-size: 0.875rem;
-  }
 }
 
 @media (max-width: 480px) {
   .container {
-    padding: 12px;
+    padding: 72px 12px 16px;
     align-items: flex-start;
-    padding-top: 24px;
+  }
+
+  .themeToggle {
+    top: 14px;
+    right: 14px;
   }
 
   .card {
-    padding: 20px 16px;
+    padding: 22px 16px;
+  }
+
+  .logo h1 {
+    font-size: 1.625rem;
   }
 
   .form {
-    gap: 12px;
+    gap: 13px;
   }
 
   .row {
     flex-direction: column;
-    gap: 0;
-  }
-
-  .submitButton {
-    margin-top: 4px;
+    gap: 12px;
   }
 
   .demoButtons {
     flex-direction: column;
-    gap: 6px;
-  }
-
-  .demoButton {
-    padding: 10px 12px;
+    gap: 7px;
   }
 }

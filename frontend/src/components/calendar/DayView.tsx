@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { format, isSameDay } from 'date-fns';
 import type { CalendarEvent, Task } from '@/types';
+import { eventOverlapsDay, formatEventTime, layoutTimedEvents, taskIsDueOnDay } from './calendarUtils';
 import styles from './DayView.module.css';
 
 interface DayViewProps {
@@ -19,32 +20,12 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
   const isToday = isSameDay(currentDate, new Date());
 
   const dayEvents = useMemo(() => {
-    return events.filter(event => {
-      const eventStart = new Date(event.start_time);
-      const eventEnd = new Date(event.end_time);
-      const dayStart = new Date(currentDate);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(currentDate);
-      dayEnd.setHours(23, 59, 59, 999);
-      return (eventStart >= dayStart && eventStart <= dayEnd) ||
-             (eventEnd >= dayStart && eventEnd <= dayEnd) ||
-             (eventStart <= dayStart && eventEnd >= dayEnd);
-    });
+    return events.filter(event => eventOverlapsDay(event, currentDate));
   }, [events, currentDate]);
 
   const dayTasks = useMemo(() => {
-    return tasks.filter(task => task.due_date && isSameDay(new Date(task.due_date), currentDate));
+    return tasks.filter(task => taskIsDueOnDay(task, currentDate));
   }, [tasks, currentDate]);
-
-  const getEventPosition = (event: CalendarEvent) => {
-    const start = new Date(event.start_time);
-    const end = new Date(event.end_time);
-    const startHour = start.getHours() + start.getMinutes() / 60;
-    const endHour = end.getHours() + end.getMinutes() / 60;
-    const top = startHour * HOUR_HEIGHT;
-    const height = Math.max((endHour - startHour) * HOUR_HEIGHT, 30);
-    return { top, height };
-  };
 
   const formatHour = (hour: number) => {
     if (hour === 0) return '12:00 AM';
@@ -53,6 +34,7 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
   };
 
   const allDayEvents = dayEvents.filter(e => e.is_all_day);
+  const positionedEvents = layoutTimedEvents(dayEvents, currentDate, HOUR_HEIGHT);
 
   return (
     <div className={styles.container}>
@@ -74,7 +56,8 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
           <div className={styles.sectionLabel}>All Day</div>
           <div className={styles.alldayEvents}>
             {allDayEvents.map(event => (
-              <div
+              <button
+                type="button"
                 key={event.id}
                 className={styles.alldayEvent}
                 style={{ backgroundColor: event.color + '20', borderLeftColor: event.color }}
@@ -84,7 +67,7 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
                 {event.assigned_to_name && (
                   <span className={styles.eventAssignee}>{event.assigned_to_name}</span>
                 )}
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -98,22 +81,24 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
             </div>
           ))}
         </div>
-        <div className={styles.contentColumn} onClick={() => onDayClick(currentDate)}>
+        <div className={styles.contentColumn} onClick={() => onDayClick(currentDate)} style={{ minHeight: HOUR_HEIGHT * 24 }}>
           <div className={styles.hoursGrid}>
             {HOURS.map(hour => (
               <div key={hour} className={styles.hourLine} style={{ top: hour * HOUR_HEIGHT }} />
             ))}
           </div>
           <div className={styles.eventsContainer}>
-            {dayEvents.filter(e => !e.is_all_day).map(event => {
-              const { top, height } = getEventPosition(event);
+            {positionedEvents.map(({ event, top, height, left, width, isStart, isEnd }) => {
               return (
-                <div
+                <button
+                  type="button"
                   key={event.id}
                   className={styles.eventBlock}
                   style={{
                     top,
                     height,
+                    left: `calc(${left}% + 8px)`,
+                    width: `calc(${width}% - 16px)`,
                     backgroundColor: event.color + '20',
                     borderLeftColor: event.color,
                   }}
@@ -121,17 +106,21 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
                 >
                   <div className={styles.eventHeader}>
                     <span className={styles.eventTime}>
-                      {format(new Date(event.start_time), 'h:mm a')} - {format(new Date(event.end_time), 'h:mm a')}
+                      {formatEventTime(event, currentDate)}
                     </span>
                     {event.assigned_to_name && (
                       <span className={styles.eventAssignee}>{event.assigned_to_name}</span>
                     )}
                   </div>
-                  <span className={styles.eventTitle}>{event.title}</span>
+                  <span className={styles.eventTitle}>
+                    {!isStart && <span className={styles.continueMark}>...</span>}
+                    {event.title}
+                    {!isEnd && <span className={styles.continueMark}> ...</span>}
+                  </span>
                   {event.description && (
                     <p className={styles.eventDescription}>{event.description}</p>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -144,6 +133,7 @@ export function DayView({ currentDate, events, tasks, onEventClick, onTaskClick,
           <div className={styles.tasksList}>
             {dayTasks.map(task => (
               <button
+                type="button"
                 key={task.id}
                 className={`${styles.taskItem} ${task.is_completed ? styles.completed : ''}`}
                 onClick={() => onTaskClick(task)}

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isSameMonth, isWithinInterval } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameDay, isSameMonth } from 'date-fns';
 import type { CalendarEvent, Task } from '@/types';
+import { eventOverlapsDay, taskIsDueOnDay } from './calendarUtils';
 import styles from './MonthView.module.css';
 
 interface MonthViewProps {
@@ -30,15 +31,11 @@ export function MonthView({ currentDate, events, tasks, onEventClick, onTaskClic
   }, [calendarDays]);
 
   const getEventsForDay = (day: Date) => {
-    return events.filter(event => {
-      const eventStart = new Date(event.start_time);
-      const eventEnd = new Date(event.end_time);
-      return isSameDay(eventStart, day) || (event.is_all_day && isWithinInterval(day, { start: eventStart, end: eventEnd }));
-    });
+    return events.filter(event => eventOverlapsDay(event, day));
   };
 
   const getTasksForDay = (day: Date) => {
-    return tasks.filter(task => task.due_date && isSameDay(new Date(task.due_date), day));
+    return tasks.filter(task => taskIsDueOnDay(task, day));
   };
 
   return (
@@ -58,6 +55,8 @@ export function MonthView({ currentDate, events, tasks, onEventClick, onTaskClic
               const isToday = isSameDay(day, new Date());
               const totalItems = dayEvents.length + dayTasks.length;
               const maxVisible = 3;
+              const visibleTasks = dayTasks.slice(0, maxVisible);
+              const visibleEvents = dayEvents.slice(0, Math.max(0, maxVisible - visibleTasks.length));
 
               return (
                 <div
@@ -69,8 +68,9 @@ export function MonthView({ currentDate, events, tasks, onEventClick, onTaskClic
                     <span className={styles.dayNumber}>{format(day, 'd')}</span>
                   </div>
                   <div className={styles.dayContent}>
-                    {dayTasks.slice(0, maxVisible).map(task => (
+                    {visibleTasks.map(task => (
                       <button
+                        type="button"
                         key={task.id}
                         className={`${styles.taskItem} ${task.is_completed ? styles.completed : ''}`}
                         onClick={e => { e.stopPropagation(); onTaskClick(task); }}
@@ -86,8 +86,9 @@ export function MonthView({ currentDate, events, tasks, onEventClick, onTaskClic
                         <span className={styles.itemText}>{task.title}</span>
                       </button>
                     ))}
-                    {dayEvents.slice(0, maxVisible - dayTasks.length).map(event => (
-                      <div
+                    {visibleEvents.map(event => (
+                      <button
+                        type="button"
                         key={event.id}
                         className={styles.eventItem}
                         style={{ backgroundColor: event.color + '20', borderLeftColor: event.color }}
@@ -96,10 +97,16 @@ export function MonthView({ currentDate, events, tasks, onEventClick, onTaskClic
                       >
                         <span className={styles.eventDot} style={{ backgroundColor: event.color }} />
                         <span className={styles.itemText}>{event.title}</span>
-                      </div>
+                      </button>
                     ))}
                     {totalItems > maxVisible && (
-                      <div className={styles.moreItems}>+{totalItems - maxVisible} more</div>
+                      <button
+                        type="button"
+                        className={styles.moreItems}
+                        onClick={e => { e.stopPropagation(); onDayClick(day); }}
+                      >
+                        +{totalItems - maxVisible} more
+                      </button>
                     )}
                   </div>
                 </div>

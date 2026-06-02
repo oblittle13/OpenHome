@@ -1,4 +1,4 @@
-import { format, isPast, isToday, isFuture } from 'date-fns';
+import { format, isPast, isToday } from 'date-fns';
 import type { Task } from '@/types';
 import styles from './TaskModal.module.css';
 
@@ -27,7 +27,6 @@ const STATUS_LABELS: Record<string, string> = {
 
 export function TaskModal({ task, onClose, onEdit, onComplete }: TaskModalProps) {
   const isOverdue = task.due_date && isPast(new Date(task.due_date)) && !isToday(new Date(task.due_date)) && !task.is_completed;
-  const canEdit = isFuture(new Date(task.due_date || 0)) || isToday(new Date(task.due_date || 0)) || !task.due_date;
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -132,7 +131,7 @@ export function TaskModal({ task, onClose, onEdit, onComplete }: TaskModalProps)
 
         <div className={styles.footer}>
           <button className={styles.closeFooterBtn} onClick={onClose}>Close</button>
-          {onEdit && canEdit && (
+          {onEdit && (
             <button className={styles.editBtn} onClick={() => onEdit(task)}>Edit Task</button>
           )}
           {onComplete && !task.is_completed && (

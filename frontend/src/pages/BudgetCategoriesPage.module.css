@@ -72,6 +72,36 @@
   font-size: 0.9375rem;
 }
 
+.cardActions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.cardActions button {
+  padding: 5px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+
+.cardActions button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.cardActions .deleteBtn {
+  color: var(--color-error);
+}
+
+.cardActions .deleteBtn:hover {
+  border-color: var(--color-error);
+  background: var(--color-error-50);
+}
+
 .desc {
   color: var(--color-text-secondary);
   font-size: 0.8125rem;

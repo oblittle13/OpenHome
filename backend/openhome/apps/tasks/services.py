@@ -80,7 +80,6 @@ class RecurringTaskService:
     @staticmethod
     def update_single_occurrence(task, data):
         if task.is_recurring_instance and task.recurring_rule:
-            recurring_rule = task.recurring_rule
             task.title = data.get("title", task.title)
             task.description = data.get("description", task.description)
             task.priority = data.get("priority", task.priority)

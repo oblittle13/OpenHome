@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useHousehold } from '@/contexts/HouseholdContext'
 import { budgetService } from '@/services/budgetService'
 import type { Account, AccountType } from '@/types'
@@ -11,6 +11,8 @@ const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: 'credit_card', label: 'Credit Card' },
   { value: 'cash', label: 'Cash' },
   { value: 'investment', label: 'Investment' },
+  { value: 'loan', label: 'Loan' },
+  { value: 'mortgage', label: 'Mortgage' },
   { value: 'other', label: 'Other' },
 ]
 
@@ -24,22 +26,33 @@ export function AccountsPage() {
   const [showModal, setShowModal] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState(emptyForm)
+  const canEdit = currentHousehold?.current_user_role !== 'viewer'
+
+  const loadData = useCallback(async () => {
+    if (!currentHousehold) {
+      setAccounts([])
+      setSummary(null)
+      setIsLoading(false)
+      return
+    }
+    setIsLoading(true)
+    try {
+      const [accData, sumData] = await Promise.all([
+        budgetService.getAccounts({ household: currentHousehold.id }),
+        budgetService.getAccountSummary(currentHousehold.id),
+      ])
+      setAccounts(accData.results)
+      setSummary(sumData)
+    } catch {
+      toast.error('Failed to load accounts')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [currentHousehold])
 
   useEffect(() => {
-    if (!currentHousehold) return
-    const fetch = async () => {
-      setIsLoading(true)
-      try {
-        const [accData, sumData] = await Promise.all([
-          budgetService.getAccounts({ household: currentHousehold.id }),
-          budgetService.getAccountSummary(currentHousehold.id),
-        ])
-        setAccounts(accData.results)
-        setSummary(sumData)
-      } finally { setIsLoading(false) }
-    }
-    fetch()
-  }, [currentHousehold])
+    loadData()
+  }, [loadData])
 
   const openCreate = () => {
     setEditingId(null)
@@ -73,6 +86,7 @@ export function AccountsPage() {
         setAccounts(prev => [...prev, created])
         toast.success('Account created!')
       }
+      await loadData()
       setShowModal(false)
       setForm(emptyForm)
       setEditingId(null)
@@ -83,18 +97,19 @@ export function AccountsPage() {
     if (!confirm('Delete this account?')) return
     try {
       await budgetService.deleteAccount(id)
-      setAccounts(prev => prev.filter(a => a.id !== id))
+      await loadData()
       toast.success('Account deleted!')
     } catch { toast.error('Failed to delete account') }
   }
 
   if (isLoading) return <div className={styles.loading}>Loading...</div>
+  if (!currentHousehold) return <div className={styles.empty}>Create or select a household to manage accounts.</div>
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Accounts</h1>
-        <button className={styles.createBtn} onClick={openCreate}>+ New Account</button>
+        {canEdit && <button className={styles.createBtn} onClick={openCreate}>+ New Account</button>}
       </div>
 
       {summary && (
@@ -130,10 +145,10 @@ export function AccountsPage() {
                   <span className={styles.dot} style={{ background: acc.color }} />
                   <h3>{acc.name}</h3>
                   <span className={styles.cardType}>{ACCOUNT_TYPES.find(t => t.value === acc.account_type)?.label}</span>
-                  <div className={styles.cardActions}>
+                  {canEdit && <div className={styles.cardActions}>
                     <button className={styles.editBtn} onClick={() => openEdit(acc)}>Edit</button>
                     <button className={styles.deleteBtn} onClick={() => handleDelete(acc.id)}>Delete</button>
-                  </div>
+                  </div>}
                 </div>
                 <div className={styles.balanceLabel}>Balance</div>
                 <div className={styles.balance} style={{ color: parseFloat(acc.balance) < 0 ? 'var(--color-error)' : 'inherit' }}>

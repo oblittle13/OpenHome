@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from .models import Task, TaskComment, RecurringRule
-from openhome.apps.households.models import Household
 
 User = get_user_model()
 
@@ -26,6 +26,7 @@ class RecurringRuleSerializer(serializers.ModelSerializer):
 
 
 class TaskSerializer(serializers.ModelSerializer):
+    tags = serializers.ListField(child=serializers.CharField(max_length=50), required=False)
     assigned_to_name = serializers.SerializerMethodField()
     assigned_to_details = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
@@ -61,12 +62,19 @@ class TaskSerializer(serializers.ModelSerializer):
         return value
 
     def validate_assigned_to(self, value):
-        if value and self.instance:
-            if self.initial_data.get("household"):
-                household_id = self.initial_data.get("household")
-                if not Household.objects.filter(id=household_id, memberships__user=value).exists():
-                    raise serializers.ValidationError("Assigned user is not a member of this household")
         return value
+
+    def validate(self, attrs):
+        household = attrs.get("household") or getattr(self.instance, "household", None)
+        assigned_to = attrs.get("assigned_to")
+        blocked_by_ids = attrs.get("blocked_by_ids", [])
+        if assigned_to and household and not household.memberships.filter(user=assigned_to).exists():
+            raise serializers.ValidationError({"assigned_to": "Assigned user is not a member of this household"})
+        if household and blocked_by_ids:
+            valid_count = Task.objects.filter(id__in=blocked_by_ids, household=household).count()
+            if valid_count != len(set(blocked_by_ids)):
+                raise serializers.ValidationError({"blocked_by_ids": "Blockers must belong to the same household"})
+        return attrs
 
     def create(self, validated_data):
         blocked_by_ids = validated_data.pop("blocked_by_ids", [])
@@ -78,7 +86,14 @@ class TaskSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         blocked_by_ids = validated_data.pop("blocked_by_ids", None)
+        previous_status = instance.status
         instance = super().update(instance, validated_data)
+        if instance.status == Task.StatusChoices.DONE and previous_status != Task.StatusChoices.DONE:
+            instance.completed_at = timezone.now()
+            instance.save(update_fields=["completed_at"])
+        elif previous_status == Task.StatusChoices.DONE and instance.status != Task.StatusChoices.DONE:
+            instance.completed_at = None
+            instance.save(update_fields=["completed_at"])
         if blocked_by_ids is not None:
             instance.blocked_by.set(blocked_by_ids)
         return instance
@@ -90,11 +105,6 @@ class TaskCreateSerializer(TaskSerializer):
 
     class Meta(TaskSerializer.Meta):
         fields = TaskSerializer.Meta.fields + ["create_recurring", "recurring_data"]
-
-    def validate(self, attrs):
-        if attrs.get("status") == Task.StatusChoices.DONE and not attrs.get("due_date"):
-            pass
-        return attrs
 
 
 class TaskListSerializer(serializers.ModelSerializer):
@@ -127,4 +137,3 @@ class UpcomingTaskSerializer(serializers.ModelSerializer):
         if obj.assigned_to:
             return obj.assigned_to.full_name
         return None
-        fields = ["id", "household", "title", "status", "priority", "assigned_to", "assigned_to_name", "due_date", "is_overdue", "is_completed"]

@@ -1,13 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { authService } from '@/services/authService'
 import toast from 'react-hot-toast'
 import styles from './ProfilePage.module.css'
 
 export function ProfilePage() {
-  const { user, updateProfile, refreshUser } = useAuth()
-  const navigate = useNavigate()
+  const { user, updateProfile } = useAuth()
   const [form, setForm] = useState({
     first_name: user?.first_name || '',
     last_name: user?.last_name || '',
@@ -16,14 +13,12 @@ export function ProfilePage() {
     phone: user?.phone || '',
   })
   const [isLoading, setIsLoading] = useState(false)
-  const [passwordLoading, setPasswordLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     try {
-      await authService.updateProfile(form)
-      await refreshUser()
+      await updateProfile(form)
       toast.success('Profile updated!')
     } catch { toast.error('Failed to update profile') } finally { setIsLoading(false) }
   }

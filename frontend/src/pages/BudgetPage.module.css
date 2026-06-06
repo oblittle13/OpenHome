@@ -6,6 +6,11 @@
 
 .header {
   margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .header h1 {
@@ -16,6 +21,34 @@
 .subtitle {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.headerActions button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.headerActions button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.headerActions .primaryAction {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-inverse);
 }
 
 .loading,
@@ -303,6 +336,15 @@
 @media (max-width: 480px) {
   .header {
     margin-bottom: 16px;
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions button {
+    flex: 1;
   }
 
   .summaryCards {

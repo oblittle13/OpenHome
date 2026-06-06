@@ -1,3 +1,6 @@
+import os
+import tempfile
+
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -211,6 +214,59 @@ class ReceiptImageUploadView(viewsets.GenericViewSet):
     serializer_class = ReceiptImageSerializer
     parser_classes = [MultiPartParser, FormParser]
 
+    @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
+    def scan(self, request):
+        """OCR scan an image and return parsed receipt data without any DB writes."""
+        image_file = request.FILES.get("image")
+        if not image_file:
+            return Response({"error": "No image file provided"}, status=400)
+
+        suffix = os.path.splitext(image_file.name)[1] or ".jpg"
+        tmp_path = None
+        try:
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                for chunk in image_file.chunks():
+                    tmp.write(chunk)
+                tmp_path = tmp.name
+
+            ocr_result = OCRService.extract_text_from_image(tmp_path)
+            text = ocr_result.get("text", "")
+            line_items = OCRService.parse_line_items(text)
+            total = OCRService.extract_total(text)
+            tax = OCRService.extract_tax(text)
+
+            return Response({
+                "text": text,
+                "confidence": float(ocr_result.get("confidence") or 0),
+                "merchant": OCRService.extract_merchant(text),
+                "total": str(total) if total else None,
+                "tax": str(tax) if tax else None,
+                "line_items": [
+                    {
+                        "name": item["name"],
+                        "quantity": str(item["quantity"]),
+                        "unit_price": str(item["unit_price"]),
+                    }
+                    for item in line_items
+                ],
+            })
+        except Exception as e:
+            return Response({
+                "text": "",
+                "confidence": 0,
+                "merchant": "",
+                "total": None,
+                "tax": None,
+                "line_items": [],
+                "error": str(e),
+            })
+        finally:
+            if tmp_path:
+                try:
+                    os.unlink(tmp_path)
+                except Exception:
+                    pass
+
     @action(detail=False, methods=["post"])
     def upload(self, request):
         receipt_id = request.data.get("receipt")
@@ -232,68 +288,33 @@ class ReceiptImageUploadView(viewsets.GenericViewSet):
         receipt_image = ReceiptImage.objects.create(
             receipt=receipt,
             image=image_file,
-            status=ReceiptImage.StatusChoices.PENDING,
+            status=ReceiptImage.StatusChoices.PROCESSING,
         )
 
-        self._process_ocr.delay(receipt_image.id)
+        try:
+            ocr_result = OCRService.extract_text_from_image(receipt_image.image.path)
+            text = ocr_result.get("text", "")
+
+            receipt_image.ocr_text = text
+            receipt_image.ocr_confidence = ocr_result.get("confidence") or 0
+            receipt_image.status = ReceiptImage.StatusChoices.COMPLETED
+            receipt_image.processed_at = timezone.now()
+            receipt_image.save()
+
+            if text:
+                line_items = OCRService.parse_line_items(text)
+                if line_items:
+                    ReceiptLineItem.objects.filter(receipt=receipt).delete()
+                    for item_data in line_items:
+                        ReceiptLineItem.objects.create(receipt=receipt, **item_data)
+
+        except Exception as e:
+            receipt_image.status = ReceiptImage.StatusChoices.FAILED
+            receipt_image.error_message = str(e)
+            receipt_image.save()
 
         return Response(ReceiptImageSerializer(receipt_image).data, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["post"])
     def process(self, request):
-        image_id = request.data.get("image_id")
-        if not image_id:
-            return Response({"error": "image_id required"}, status=400)
-
-        try:
-            receipt_image = ReceiptImage.objects.get(id=image_id)
-        except ReceiptImage.DoesNotExist:
-            return Response({"error": "Image not found"}, status=404)
-
-        self._process_ocr(image_id)
-        return Response({"status": "Processing started"})
-
-    def _process_ocr(self, image_id):
-        from celery import shared_task
-
-        @shared_task
-        def process_async(image_id):
-            from .services import OCRService
-
-            try:
-                receipt_image = ReceiptImage.objects.get(id=image_id)
-                receipt_image.status = ReceiptImage.StatusChoices.PROCESSING
-                receipt_image.save()
-
-                ocr_result = OCRService.extract_text_from_image(receipt_image.image.path)
-
-                receipt_image.ocr_text = ocr_result.get("text", "")
-                receipt_image.ocr_confidence = ocr_result.get("confidence", 0)
-                receipt_image.status = ReceiptImage.StatusChoices.COMPLETED
-                receipt_image.processed_at = timezone.now()
-                receipt_image.save()
-
-                self._update_receipt_from_ocr(receipt_image.receipt, ocr_result)
-
-            except Exception as e:
-                try:
-                    receipt_image = ReceiptImage.objects.get(id=image_id)
-                    receipt_image.status = ReceiptImage.StatusChoices.FAILED
-                    receipt_image.error_message = str(e)
-                    receipt_image.save()
-                except ReceiptImage.DoesNotExist:
-                    pass
-
-    def _update_receipt_from_ocr(self, receipt, ocr_result):
-        from .services import OCRService
-
-        text = ocr_result.get("text", "")
-        if not text:
-            return
-
-        line_items = OCRService.parse_line_items(text)
-
-        if line_items:
-            ReceiptLineItem.objects.filter(receipt=receipt).delete()
-            for item in line_items:
-                ReceiptLineItem.objects.create(receipt=receipt, **item)
+        return Response({"status": "Upload now processes synchronously. Use /upload/ endpoint."})

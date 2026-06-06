@@ -18,9 +18,11 @@ class User(AbstractUser):
         verbose_name_plural = "users"
 
     def __str__(self):
-        return self.email
+        return self.username
 
     @property
     def full_name(self):
-        full = self.get_full_name()
-        return full if full else self.username
+        return f"{self.first_name} {self.last_name}"
+
+    def get_username(self):
+        return self.username

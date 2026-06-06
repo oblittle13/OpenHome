@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from django.utils import timezone
 import secrets
 
@@ -28,6 +29,22 @@ class HouseholdViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         household = serializer.save()
         HouseholdMembership.objects.create(household=household, user=self.request.user, role=HouseholdMembership.RoleChoices.OWNER)
+
+    def update(self, request, *args, **kwargs):
+        household = self.get_object()
+        if not household.is_admin_or_owner(request.user):
+            return Response({"error": "Only admins and owners can update the household"}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
+    def partial_update(self, request, *args, **kwargs):
+        kwargs["partial"] = True
+        return self.update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        household = self.get_object()
+        if not household.is_owner(request.user):
+            return Response({"error": "Only the owner can delete the household"}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
 
     @action(detail=True, methods=["get"])
     def members(self, request, pk=None):
@@ -144,9 +161,9 @@ class HouseholdViewSet(viewsets.ModelViewSet):
         if target_membership.role == HouseholdMembership.RoleChoices.OWNER:
             return Response({"error": "Cannot change owner's role"}, status=status.HTTP_400_BAD_REQUEST)
 
-        if request.user in household.memberships.filter(role=HouseholdMembership.RoleChoices.ADMIN).values_list("user", flat=True):
-            if new_role in [HouseholdMembership.RoleChoices.OWNER, HouseholdMembership.RoleChoices.ADMIN]:
-                return Response({"error": "Admins can only assign member or viewer roles"}, status=status.HTTP_403_FORBIDDEN)
+        if household.get_role(request.user) == HouseholdMembership.RoleChoices.ADMIN:
+            if new_role == HouseholdMembership.RoleChoices.OWNER:
+                return Response({"error": "Only the owner can transfer ownership"}, status=status.HTTP_403_FORBIDDEN)
 
         target_membership.role = new_role
         target_membership.save()
@@ -210,3 +227,35 @@ class InviteViewSet(viewsets.GenericViewSet):
         invite.accepted_at = timezone.now()
         invite.save()
         return Response({"message": "Successfully joined household"}, status=status.HTTP_200_OK)
+
+
+class InviteAcceptView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, token):
+        invite = HouseholdInvite.objects.filter(token=token, is_used=False).first()
+        if not invite or invite.expires_at < timezone.now():
+            return Response({"error": "Invalid or expired invite"}, status=status.HTTP_400_BAD_REQUEST)
+        if invite.email.lower() != request.user.email.lower():
+            return Response({"error": "This invite is for a different email address"}, status=status.HTTP_400_BAD_REQUEST)
+        if invite.household.memberships.filter(user=request.user).exists():
+            return Response({"error": "Already a member"}, status=status.HTTP_400_BAD_REQUEST)
+        HouseholdMembership.objects.create(household=invite.household, user=request.user, role=invite.role, invited_by=invite.invited_by)
+        invite.is_used = True
+        invite.accepted_at = timezone.now()
+        invite.save(update_fields=["is_used", "accepted_at"])
+        return Response({"message": "Successfully joined household"}, status=status.HTTP_200_OK)
+
+
+class InviteDeclineView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, token):
+        invite = HouseholdInvite.objects.filter(token=token, is_used=False).first()
+        if not invite or invite.expires_at < timezone.now():
+            return Response({"error": "Invalid or expired invite"}, status=status.HTTP_400_BAD_REQUEST)
+        if invite.email.lower() != request.user.email.lower():
+            return Response({"error": "This invite is for a different email address"}, status=status.HTTP_400_BAD_REQUEST)
+        invite.is_used = True
+        invite.save(update_fields=["is_used"])
+        return Response({"message": "Invitation declined"}, status=status.HTTP_200_OK)

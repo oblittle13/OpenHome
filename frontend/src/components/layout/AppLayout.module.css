@@ -395,6 +395,12 @@
   background: rgba(0, 0, 0, 0.56);
   z-index: 99;
   animation: overlayFadeIn 0.18s ease;
+  border: 0;
+  border-radius: 0;
+}
+
+.mobileNav {
+  display: none;
 }
 
 @media (max-width: 768px) {
@@ -437,7 +443,67 @@
   }
 
   .content {
-    padding: 18px 14px;
+    padding: 18px 14px calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .mobileNav {
+    position: fixed;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    min-height: 64px;
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--color-surface-elevated) 94%, transparent);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(16px);
+  }
+
+  .mobileNavItem {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 54px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .mobileNavItem .iconSvg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .mobileNavItemActive {
+    background: var(--color-primary-50);
+    color: var(--color-primary);
+  }
+
+  .mobileMoreIcon {
+    position: relative;
+  }
+
+  .mobileBadge {
+    position: absolute;
+    top: -8px;
+    left: 14px;
+    min-width: 17px;
+    padding: 1px 4px;
+    border: 2px solid var(--color-surface-elevated);
+    border-radius: var(--radius-full);
+    background: var(--color-error);
+    color: var(--color-text-inverse);
+    font-size: 0.5625rem;
+    line-height: 1.3;
   }
 }
 
@@ -472,7 +538,7 @@
   }
 
   .content {
-    padding: 14px 10px;
+    padding: 14px 10px calc(78px + env(safe-area-inset-bottom));
   }
 
   .nav {
@@ -495,5 +561,13 @@
     right: 12px;
     width: auto;
     top: calc(var(--header-height) + 6px);
+  }
+
+  .reminderButton {
+    display: none;
+  }
+
+  .mobileNavItem {
+    font-size: 0.625rem;
   }
 }

@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { useHousehold } from '@/contexts/HouseholdContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { addDays, format, isSameMonth, isSameYear, startOfWeek } from 'date-fns';
 import {
   useCalendar,
@@ -30,6 +31,8 @@ const FILTER_LABELS: Record<FilterType, string> = {
 export function CalendarPage() {
   const { currentHousehold, members } = useHousehold();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canManage = currentHousehold?.current_user_role !== 'viewer';
 
   const {
     currentDate,
@@ -67,6 +70,13 @@ export function CalendarPage() {
     handleDeleteEvent,
     handleCompleteTask,
   } = useCalendar({ householdId: currentHousehold?.id || null });
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1' && currentHousehold && canManage) {
+      openCreateModal();
+      setSearchParams({}, { replace: true });
+    }
+  }, [canManage, currentHousehold, openCreateModal, searchParams, setSearchParams]);
 
   const handleDayClick = (date: Date) => {
     openDayDetailModal(date);
@@ -201,12 +211,12 @@ export function CalendarPage() {
           </button>
           <span className={styles.currentPeriod}>{getDateTitle()}</span>
           <button className={styles.todayBtn} onClick={goToToday}>Today</button>
-          <button className={styles.createBtn} onClick={() => openCreateModal()}>
+          {canManage && <button className={styles.createBtn} onClick={() => openCreateModal()}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 5v14M5 12h14" />
             </svg>
             New Event
-          </button>
+          </button>}
         </div>
         <div className={styles.filters}>
           <div className={styles.filterGroup}>
@@ -254,6 +264,7 @@ export function CalendarPage() {
           onCreate={handleCreateEvent}
           onUpdate={handleUpdateEvent}
           onDelete={handleDeleteEvent}
+          canManage={canManage}
         />
       )}
 
@@ -265,6 +276,7 @@ export function CalendarPage() {
           onCreate={handleCreateEvent}
           onUpdate={handleUpdateEvent}
           onDelete={handleDeleteEvent}
+          canManage={canManage}
         />
       )}
 
@@ -272,11 +284,11 @@ export function CalendarPage() {
         <TaskModal
           task={selectedTask}
           onClose={closeTaskModal}
-          onEdit={(task) => {
+          onEdit={canManage ? (task) => {
             closeTaskModal();
             navigate(`/tasks/${task.id}/edit`);
-          }}
-          onComplete={handleCompleteTask}
+          } : undefined}
+          onComplete={canManage ? handleCompleteTask : undefined}
         />
       )}
 
@@ -295,7 +307,7 @@ export function CalendarPage() {
             openTaskModal(task);
           }}
           onCreateEvent={handleCreateFromDayDetail}
-          canCreate={true}
+          canCreate={canManage}
         />
       )}
     </div>

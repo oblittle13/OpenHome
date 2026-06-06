@@ -1,5 +1,5 @@
 import api, { setTokens, clearTokens, isAuthenticated } from './api'
-import type { User, AuthTokens, PaginatedResponse } from '@/types'
+import type { User, AuthTokens } from '@/types'
 
 export const authService = {
   register: async (data: { username: string; email: string; password: string; password_confirm: string; first_name?: string; last_name?: string }) => {
@@ -19,7 +19,10 @@ export const authService = {
     if (refresh) {
       try {
         await api.post('/auth/logout/', { refresh })
-      } catch {}
+      } catch {
+        clearTokens()
+        return
+      }
     }
     clearTokens()
   },

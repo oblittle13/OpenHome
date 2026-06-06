@@ -14,7 +14,7 @@ export function TaskCreatePage() {
 
   const [form, setForm] = useState({
     title: '', description: '', status: 'todo', priority: 'medium',
-    due_date: '', assigned_to: '', estimated_duration: '',
+    due_date: '', assigned_to: '', estimated_duration: '', tags: '',
   })
   const [createRecurring, setCreateRecurring] = useState(false)
   const [recurring, setRecurring] = useState({ frequency: 'monthly', interval: '1', end_date: '' })
@@ -22,6 +22,7 @@ export function TaskCreatePage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [blockerTasks, setBlockerTasks] = useState<Task[]>([])
   const [blockedBy, setBlockedBy] = useState<number[]>([])
+  const canEdit = currentHousehold?.current_user_role !== 'viewer'
 
   useEffect(() => {
     if (form.status === 'blocked' && currentHousehold) {
@@ -34,11 +35,14 @@ export function TaskCreatePage() {
   useEffect(() => {
     if (isEditing && id) {
       taskService.getById(parseInt(id)).then(task => {
-        setForm(f => ({ ...f, title: task.title, description: task.description || '', status: task.status, priority: task.priority, due_date: task.due_date ? task.due_date.slice(0, 16) : '', assigned_to: task.assigned_to ? String(task.assigned_to) : '', estimated_duration: task.estimated_duration ? String(task.estimated_duration) : '' }))
+        setForm(f => ({ ...f, title: task.title, description: task.description || '', status: task.status, priority: task.priority, due_date: task.due_date ? task.due_date.slice(0, 16) : '', assigned_to: task.assigned_to ? String(task.assigned_to) : '', estimated_duration: task.estimated_duration ? String(task.estimated_duration) : '', tags: task.tags?.join(', ') || '' }))
         if (task.blocked_by && task.blocked_by.length > 0) setBlockedBy(task.blocked_by)
+      }).catch(() => {
+        toast.error('Task not found')
+        navigate('/tasks')
       })
     }
-  }, [isEditing, id])
+  }, [isEditing, id, navigate])
 
   const validate = () => {
     const newErrors: Record<string, string> = {}
@@ -49,7 +53,7 @@ export function TaskCreatePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!validate() || !currentHousehold) return
+    if (!validate() || !currentHousehold || !canEdit) return
     setIsLoading(true)
     try {
       const data: Record<string, unknown> = {
@@ -60,12 +64,22 @@ export function TaskCreatePage() {
         priority: form.priority,
         due_date: form.due_date || null,
         assigned_to: form.assigned_to ? parseInt(form.assigned_to) : null,
-        blocked_by_ids: blockedBy,
+        blocked_by_ids: form.status === 'blocked' ? blockedBy : [],
+        tags: form.tags.split(',').map(tag => tag.trim()).filter(Boolean),
       }
       if (form.estimated_duration) data.estimated_duration = parseInt(form.estimated_duration)
       if (createRecurring) {
         data.create_recurring = true
-        data.recurring_data = { frequency: recurring.frequency, interval: parseInt(recurring.interval), start_date: form.due_date || new Date().toISOString(), end_date: recurring.end_date || null, household: currentHousehold.id, priority: form.priority }
+        data.recurring_data = {
+          title: form.title.trim(),
+          description: form.description,
+          frequency: recurring.frequency,
+          interval: parseInt(recurring.interval),
+          start_date: form.due_date || new Date().toISOString(),
+          end_date: recurring.end_date ? `${recurring.end_date}T23:59:00` : null,
+          household: currentHousehold.id,
+          priority: form.priority,
+        }
       }
       if (isEditing) {
         await taskService.update(parseInt(id!), data as Parameters<typeof taskService.update>[1])
@@ -75,11 +89,19 @@ export function TaskCreatePage() {
         toast.success('Task created!')
       }
       navigate('/tasks')
-    } catch (err: unknown) {
+    } catch {
       toast.error('Failed to save task')
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (!currentHousehold) {
+    return <div className={styles.page}><h1>No household selected</h1><button className={styles.submitBtn} onClick={() => navigate('/household/settings')}>Household Settings</button></div>
+  }
+
+  if (!canEdit) {
+    return <div className={styles.page}><h1>Read-only access</h1><p className={styles.hint}>Viewers can review tasks but cannot create or edit them.</p><button className={styles.submitBtn} onClick={() => navigate('/tasks')}>Back to Tasks</button></div>
   }
 
   return (
@@ -100,7 +122,7 @@ export function TaskCreatePage() {
           <div className={styles.field}>
             <label>Status</label>
             <select value={form.status} onChange={e => setForm(p => ({ ...p, status: e.target.value }))}>
-              <option value="backlog">Backlog</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option>
+              <option value="backlog">Backlog</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="done">Done</option><option value="canceled">Canceled</option>
             </select>
           </div>
           <div className={styles.field}>
@@ -136,6 +158,11 @@ export function TaskCreatePage() {
         <div className={styles.field}>
           <label>Estimated Duration (minutes)</label>
           <input type="number" value={form.estimated_duration} onChange={e => setForm(p => ({ ...p, estimated_duration: e.target.value }))} placeholder="e.g. 60" min="0" />
+        </div>
+        <div className={styles.field}>
+          <label>Tags</label>
+          <input type="text" value={form.tags} onChange={e => setForm(p => ({ ...p, tags: e.target.value }))} placeholder="chores, weekly, outside" />
+          <small className={styles.hint}>Separate tags with commas</small>
         </div>
         {!isEditing && (
           <div className={styles.recurringSection}>

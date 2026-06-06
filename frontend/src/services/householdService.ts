@@ -42,7 +42,7 @@ export const householdService = {
   },
 
   leave: async (id: number) => {
-    const response = await api.post(`/households/${id}/leave/`)
+    const response = await api.delete(`/households/${id}/leave/`)
     return response.data
   },
 
@@ -62,6 +62,11 @@ export const householdService = {
 
   acceptGlobalInvite: async (token: string) => {
     const response = await api.post('/households/invites/accept/', { token })
+    return response.data
+  },
+
+  declineGlobalInvite: async (token: string) => {
+    const response = await api.post(`/households/invites/${token}/decline/`)
     return response.data
   },
 }

@@ -2,12 +2,28 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 from django.contrib.auth import get_user_model
 
 from .serializers import RegisterSerializer, ProfileUpdateSerializer, UserSerializer
 
 User = get_user_model()
+
+
+class LoginSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        email = attrs.get("email")
+        if email:
+            user = User.objects.filter(email__iexact=email).first()
+            if user:
+                attrs["email"] = user.email
+        return super().validate(attrs)
+
+
+class LoginView(TokenObtainPairView):
+    serializer_class = LoginSerializer
 
 
 class RegisterView(APIView):

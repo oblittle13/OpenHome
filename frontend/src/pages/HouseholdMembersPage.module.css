@@ -108,6 +108,32 @@
 .role.member { background: var(--color-success-50); color: var(--color-success); }
 .role.viewer { background: var(--color-surface-muted); color: var(--color-text-secondary); }
 
+.memberActions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.memberActions select,
+.memberActions button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+}
+
+.memberActions button {
+  color: var(--color-error);
+}
+
+.memberActions button:hover {
+  border-color: var(--color-error);
+  background: var(--color-error-50);
+}
+
 .modal {
   position: fixed;
   inset: 0;
@@ -280,5 +306,14 @@
   .role {
     margin-left: 54px;
     margin-top: -8px;
+  }
+
+  .memberActions {
+    width: 100%;
+    margin-left: 50px;
+  }
+
+  .memberActions select {
+    flex: 1;
   }
 }

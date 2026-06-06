@@ -149,14 +149,19 @@ class TaskViewSet(viewsets.ModelViewSet):
             return Response(TaskCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @action(detail=True, methods=["get"])
+    def comments(self, request, pk=None):
+        task = self.get_object()
+        return Response(TaskCommentSerializer(task.comments.all(), many=True).data)
+
 
 class RecurringRuleViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsHouseholdMember]
     serializer_class = RecurringRuleSerializer
     filterset_fields = ["household", "frequency", "is_active"]
 
     def get_queryset(self):
-        return RecurringRule.objects.filter(household__memberships__user=self.request.user).distinct()
+        return RecurringRule.objects.filter(household__memberships__user=self.request.user).distinct().order_by("created_at")
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)

@@ -6,7 +6,7 @@ import { calendarService } from '@/services/calendarService'
 import { budgetService } from '@/services/budgetService'
 import { receiptService } from '@/services/receiptService'
 import { notificationService } from '@/services/notificationService'
-import { format, isToday, isPast } from 'date-fns'
+import { format, isToday } from 'date-fns'
 import type { Task, CalendarEvent, Notification } from '@/types'
 import toast from 'react-hot-toast'
 import styles from './DashboardPage.module.css'
@@ -27,25 +27,43 @@ export function DashboardPage() {
     if (!currentHousehold) return
     const fetchData = async () => {
       setIsLoading(true)
+      setTasks([])
+      setEvents([])
+      setNotifications([])
       try {
         const [tasksData, eventsData, notifData, receiptTotals, budgetData] = await Promise.allSettled([
-          taskService.getUpcoming(7, { household: currentHousehold.id }),
+          Promise.all([
+            taskService.getDueToday({ household: currentHousehold.id }),
+            taskService.getOverdue({ household: currentHousehold.id }),
+            taskService.getUpcoming(7, { household: currentHousehold.id }),
+          ]),
           calendarService.getWeek(new Date().toISOString().split('T')[0], currentHousehold.id),
           notificationService.getUnread(),
           receiptService.getTotals(currentHousehold.id).catch(() => null),
           budgetService.getSummary(currentHousehold.id).catch(() => null),
         ])
 
-        if (tasksData.status === 'fulfilled') setTasks(tasksData.value.results)
+        if (tasksData.status === 'fulfilled') {
+          const uniqueTasks = new Map(
+            tasksData.value.flatMap(result => result.results).map(task => [task.id, task]),
+          )
+          setTasks(Array.from(uniqueTasks.values()))
+        }
         if (eventsData.status === 'fulfilled') setEvents(eventsData.value)
-        if (notifData.status === 'fulfilled') setNotifications(notifData.value)
+        if (notifData.status === 'fulfilled') {
+          setNotifications(notifData.value.filter(notification => notification.household === currentHousehold.id))
+        }
         if (receiptTotals.status === 'fulfilled' && receiptTotals.value) setSummary(receiptTotals.value)
         if (budgetData.status === 'fulfilled' && budgetData.value) {
           setBudgetPercent(budgetData.value.percent_used)
           setBudgetSpent(budgetData.value.total_spending)
           setBudgetTotal(budgetData.value.total_budget)
         }
+        if (tasksData.status === 'rejected' || eventsData.status === 'rejected' || budgetData.status === 'rejected') {
+          toast.error('Some dashboard data could not be loaded')
+        }
       } catch {
+        toast.error('Failed to load dashboard')
       } finally {
         setIsLoading(false)
       }
@@ -55,11 +73,9 @@ export function DashboardPage() {
 
   const overdueTasks = tasks.filter(t => t.is_overdue)
   const dueTodayTasks = tasks.filter(t => t.due_date && isToday(new Date(t.due_date)) && !t.is_completed)
-  const upcomingTasks = tasks.filter(t => !t.is_overdue && !dueTodayTasks.includes(t))
-
   const quickActions = [
     { label: 'Create Task', icon: '+', action: () => navigate('/tasks/new') },
-    { label: 'Create Event', icon: '+', action: () => navigate('/calendar') },
+    { label: 'Create Event', icon: '+', action: () => navigate('/calendar?new=1') },
     { label: 'Add Receipt', icon: '+', action: () => navigate('/receipts/new') },
     { label: 'Send Reminder', icon: '+', action: () => navigate('/notifications/reminders/new') },
   ]
@@ -74,6 +90,10 @@ export function DashboardPage() {
         </button>
       </div>
     )
+  }
+
+  if (isLoading) {
+    return <div className={styles.loading}>Loading your household dashboard...</div>
   }
 
   return (
@@ -100,13 +120,13 @@ export function DashboardPage() {
           ) : (
             <div className={styles.taskList}>
               {dueTodayTasks.map(task => (
-                <div key={task.id} className={styles.taskCard} onClick={() => navigate(`/tasks/${task.id}`)}>
+                <button key={task.id} className={styles.taskCard} onClick={() => navigate(`/tasks/${task.id}`)}>
                   <div className={styles.taskInfo}>
                     <span className={styles.taskTitle}>{task.title}</span>
                     <span className={`${styles.priority} ${styles[task.priority]}`}>{task.priority}</span>
                   </div>
                   {task.due_date && <span className={styles.taskTime}>{format(new Date(task.due_date), 'h:mm a')}</span>}
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -119,13 +139,13 @@ export function DashboardPage() {
           ) : (
             <div className={styles.taskList}>
               {overdueTasks.map(task => (
-                <div key={task.id} className={`${styles.taskCard} ${styles.overdue}`} onClick={() => navigate(`/tasks/${task.id}`)}>
+                <button key={task.id} className={`${styles.taskCard} ${styles.overdue}`} onClick={() => navigate(`/tasks/${task.id}`)}>
                   <div className={styles.taskInfo}>
                     <span className={styles.taskTitle}>{task.title}</span>
                     <span className={`${styles.priority} ${styles[task.priority]}`}>{task.priority}</span>
                   </div>
                   {task.due_date && <span className={styles.taskTime}>{format(new Date(task.due_date), 'MMM d')}</span>}
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -138,12 +158,12 @@ export function DashboardPage() {
           ) : (
             <div className={styles.eventList}>
               {events.slice(0, 5).map(event => (
-                <div key={event.id} className={styles.eventCard} style={{ borderLeftColor: event.color }} onClick={() => navigate('/calendar')}>
+                <button key={event.id} className={styles.eventCard} style={{ borderLeftColor: event.color }} onClick={() => navigate('/calendar')}>
                   <div className={styles.eventInfo}>
                     <span className={styles.eventTitle}>{event.title}</span>
                     <span className={styles.eventTime}>{format(new Date(event.start_time), 'MMM d, h:mm a')}</span>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -192,10 +212,10 @@ export function DashboardPage() {
           ) : (
             <div className={styles.notifList}>
               {notifications.slice(0, 5).map(notif => (
-                <div key={notif.id} className={styles.notifCard} onClick={() => navigate('/notifications')}>
+                <button key={notif.id} className={styles.notifCard} onClick={() => navigate('/notifications')}>
                   <span className={styles.notifTitle}>{notif.title}</span>
                   <span className={styles.notifTime}>{format(new Date(notif.created_at), 'MMM d')}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}

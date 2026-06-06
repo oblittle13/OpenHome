@@ -101,7 +101,8 @@ class ReminderViewSet(viewsets.GenericViewSet):
             household=household, sender=request.user, message=serializer.validated_data["message"], related_task_id=serializer.validated_data.get("related_task_id"), related_event_id=serializer.validated_data.get("related_event_id"), related_receipt_id=serializer.validated_data.get("related_receipt_id"), scheduled_for=serializer.validated_data.get("scheduled_for"),
         )
         reminder.recipients.set(recipient_ids)
-        reminder.send()
+        if not reminder.scheduled_for or reminder.scheduled_for <= timezone.now():
+            reminder.send()
 
         return Response(ReminderSerializer(reminder).data, status=status.HTTP_201_CREATED)
 

@@ -63,9 +63,64 @@
   box-shadow: var(--shadow-sm);
 }
 
+.markAllBtn:disabled,
+.secondaryBtn:disabled {
+  opacity: 0.45;
+}
+
+.headerActions {
+  display: flex;
+  gap: 8px;
+}
+
+.secondaryBtn {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.filters button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-weight: 650;
+}
+
+.filters button span {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.filters .filterActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+}
+
 .card:hover {
   border-color: var(--color-primary);
   transform: translateY(-1px);
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--color-primary-100);
+  outline-offset: 2px;
 }
 
 .card.unread {
@@ -179,8 +234,16 @@
   }
 
   .markAllBtn {
-    width: 100%;
+    flex: 1;
     text-align: center;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .secondaryBtn {
+    flex: 1;
   }
 
   .card {

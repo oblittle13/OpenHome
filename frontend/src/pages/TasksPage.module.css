@@ -173,6 +173,11 @@
   transform: translateY(-1px);
 }
 
+.taskCard:focus-visible {
+  outline: 3px solid var(--color-primary-100);
+  border-color: var(--color-primary);
+}
+
 .taskHeader {
   display: flex;
   align-items: flex-start;

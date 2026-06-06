@@ -6,9 +6,11 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(read_only=True)
+
     class Meta:
         model = User
-        fields = ["id", "username", "email", "first_name", "last_name", "bio", "avatar", "timezone", "phone", "date_joined", "is_superuser"]
+        fields = ["id", "username", "email", "first_name", "last_name", "full_name", "bio", "avatar", "timezone", "phone", "date_joined", "is_superuser"]
         read_only_fields = ["id", "email", "date_joined", "is_superuser"]
 
 
@@ -33,6 +35,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop("password_confirm")
+        validated_data["email"] = User.objects.normalize_email(validated_data["email"]).lower()
         user = User.objects.create_user(**validated_data)
         return user
 

@@ -1,12 +1,12 @@
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, Sum, Avg, Max, Min, F, Q
+from django.db.models import Count, Sum, Avg, Q
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from django.views import View
 from rest_framework import serializers, viewsets, status
-from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from datetime import timedelta
 from .models import DashboardUser, ErrorLog, URLHitLog, ActionLog, ActiveSession, DatabaseLog
@@ -29,6 +29,8 @@ class DashboardUserViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         password = request.data.get("password")
+        if not password:
+            return Response({"password": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = DashboardUser.objects.create_user(
@@ -51,18 +53,10 @@ class DashboardUserViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         password = request.data.get("password")
+        instance = serializer.save()
         if password:
             instance.set_password(password)
             instance.save(update_fields=["password"])
-        if "is_active" in serializer.validated_data:
-            instance.is_active = serializer.validated_data["is_active"]
-            instance.save(update_fields=["is_active"])
-        if "is_staff" in serializer.validated_data:
-            instance.is_staff = serializer.validated_data["is_staff"]
-            instance.save(update_fields=["is_staff"])
-        if "email" in serializer.validated_data:
-            instance.email = serializer.validated_data["email"]
-            instance.save(update_fields=["email"])
         return Response(self.get_serializer(instance).data)
 
 

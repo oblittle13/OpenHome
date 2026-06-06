@@ -13,7 +13,7 @@ class OCRService:
             text = pytesseract.image_to_string(image)
             return {"text": text, "confidence": 85}
         except ImportError:
-            return {"text": "", "confidence": 0, "error": "OCR library not installed"}
+            return {"text": "", "confidence": 0, "error": "pytesseract not installed"}
         except Exception as e:
             return {"text": "", "confidence": 0, "error": str(e)}
 
@@ -21,25 +21,34 @@ class OCRService:
     def parse_line_items(text):
         line_items = []
         lines = text.strip().split("\n")
-        price_pattern = r"(\S+)\s+\$?(\d+[.,]\d{2})(?:\s|$)"
+
+        skip_words = [
+            "total", "subtotal", "tax", "tip", "cash", "card", "change", "thank",
+            "balance", "payment", "visa", "mastercard", "debit", "credit", "approved",
+            "receipt", "www.", "http", "tel:", "phone",
+        ]
+
+        # Captures full item name before price at end of line (with optional dot leaders)
+        price_pattern = re.compile(r"^(.+?)\s*\.{0,3}\s*\$?(\d{1,4}[.,]\d{2})\s*$")
 
         for line in lines:
             line = line.strip()
-            if not line or len(line) < 2:
+            if not line or len(line) < 3:
                 continue
 
-            if any(skip in line.lower() for skip in ["total", "subtotal", "tax", "tip", "cash", "card", "change", "thank"]):
+            lower = line.lower()
+            if any(skip in lower for skip in skip_words):
                 continue
 
-            match = re.search(price_pattern, line)
+            match = price_pattern.match(line)
             if match:
-                name = match.group(1).strip()
+                name = re.sub(r"[\.\-\s]+$", "", match.group(1)).strip()
                 price_str = match.group(2).replace(",", ".")
                 try:
                     price = float(price_str)
-                    if 0 < price < 10000 and len(name) > 1:
+                    if 0.01 <= price <= 10000 and len(name) >= 2:
                         line_items.append({
-                            "name": name[:100],
+                            "name": name[:200],
                             "unit_price": Decimal(str(price)),
                             "quantity": Decimal("1"),
                         })
@@ -53,18 +62,24 @@ class OCRService:
         lines = text.strip().split("\n")
         for line in lines[:3]:
             line = line.strip()
-            if line and len(line) > 3 and not re.match(r"^\d+\s", line):
+            if line and len(line) > 2 and not re.match(r"^\d+\s", line):
                 return line[:100]
         return ""
 
     @staticmethod
     def extract_total(text):
         patterns = [
-            r"(?:total|amount\s*due)[\s:]*\$?(\d+[.,]\d{2})",
-            r"(\d+[.,]\d{2})\s*$",
+            r"(?:total|amount\s*due|balance\s*due|grand\s*total)[\s:]*\$?(\d+[.,]\d{2})",
         ]
         for pattern in patterns:
             match = re.search(pattern, text, re.IGNORECASE)
             if match:
                 return Decimal(match.group(1).replace(",", "."))
+        return None
+
+    @staticmethod
+    def extract_tax(text):
+        match = re.search(r"tax[\s:]*\$?(\d+[.,]\d{2})", text, re.IGNORECASE)
+        if match:
+            return Decimal(match.group(1).replace(",", "."))
         return None

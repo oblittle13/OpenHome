@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from .models import Account, BudgetCategory
-from .serializers import AccountSerializer, AccountListSerializer, BudgetCategorySerializer, BudgetCategoryListSerializer
+from .serializers import AccountSerializer, BudgetCategorySerializer
 from openhome.apps.core.permissions import IsHouseholdMember
 
 
@@ -33,8 +33,6 @@ class AccountViewSet(viewsets.ModelViewSet):
         return Account.objects.filter(household__memberships__user=self.request.user).distinct()
 
     def get_serializer_class(self):
-        if self.action == "list":
-            return AccountListSerializer
         return AccountSerializer
 
     @action(detail=False, methods=["get"])
@@ -55,12 +53,10 @@ class AccountViewSet(viewsets.ModelViewSet):
 
         for acc in accounts:
             total_balance += acc.balance
-            if acc.account_type == "credit_card" and acc.balance < 0:
+            if acc.account_type in ["credit_card", "loan", "mortgage"]:
                 total_liabilities += abs(acc.balance)
-            elif acc.account_type != "credit_card" and acc.balance >= 0:
+            elif acc.balance >= 0:
                 total_assets += acc.balance
-            elif acc.account_type == "credit_card":
-                total_assets += abs(acc.balance)
 
         return Response({
             "household_id": household_id,
@@ -96,8 +92,6 @@ class BudgetCategoryViewSet(viewsets.ModelViewSet):
         return BudgetCategory.objects.filter(household__memberships__user=self.request.user).distinct()
 
     def get_serializer_class(self):
-        if self.action == "list":
-            return BudgetCategoryListSerializer
         return BudgetCategorySerializer
 
     @action(detail=False, methods=["get"])
@@ -126,16 +120,17 @@ class BudgetCategoryViewSet(viewsets.ModelViewSet):
         category_data = []
 
         for cat in categories:
-            total_budget += cat.monthly_limit
+            category_budget = cat.monthly_limit
             spending = Decimal("0.00")
             for alloc in cat.allocations.filter(receipt__purchase_date__gte=start_date, receipt__purchase_date__lte=end_date, receipt__is_deleted=False).all():
                 spending += alloc.amount
 
             for subcat in cat.subcategories.filter(is_active=True):
-                total_budget += subcat.monthly_limit
+                category_budget += subcat.monthly_limit
                 for alloc in subcat.allocations.filter(receipt__purchase_date__gte=start_date, receipt__purchase_date__lte=end_date, receipt__is_deleted=False).all():
                     spending += alloc.amount
 
+            total_budget += category_budget
             total_spending += spending
             category_data.append(
                 {
@@ -143,12 +138,12 @@ class BudgetCategoryViewSet(viewsets.ModelViewSet):
                     "household": cat.household_id,
                     "name": cat.name,
                     "color": cat.color,
-                    "monthly_limit": cat.monthly_limit,
+                    "monthly_limit": category_budget,
                     "parent": cat.parent_id,
                     "is_active": cat.is_active,
                     "current_spending": spending,
-                    "remaining_budget": cat.monthly_limit - spending,
-                    "percent_used": float((spending / cat.monthly_limit) * 100) if cat.monthly_limit > 0 else 0,
+                    "remaining_budget": category_budget - spending,
+                    "percent_used": float((spending / category_budget) * 100) if category_budget > 0 else 0,
                 }
             )
 

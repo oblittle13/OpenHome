@@ -406,6 +406,14 @@ class TestRemindersAPI:
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["status"] == "sent"
 
+    def test_schedule_reminder(self, api_client_auth, notif_household, notif_household_with_recipient, recipient_user):
+        scheduled_for = timezone.now() + timedelta(hours=2)
+        data = {"household": notif_household.id, "recipient_ids": [recipient_user.id], "message": "Scheduled reminder", "scheduled_for": scheduled_for.isoformat()}
+        response = api_client_auth.post("/api/notifications/reminders/", data)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["status"] == "pending"
+        assert not Notification.objects.filter(recipient=recipient_user, notification_type=Notification.TypeChoices.REMINDER_SENT).exists()
+
     def test_list_reminders(self, api_client_auth, notif_household, authenticated_user, recipient_user):
         reminder = Reminder.objects.create(household=notif_household, sender=authenticated_user, message="Test reminder")
         reminder.recipients.add(recipient_user)

@@ -86,6 +86,7 @@ class CalendarEventViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["get"])
     def week(self, request):
         date_str = request.query_params.get("date")
+        household_id = request.query_params.get("household")
         if date_str:
             try:
                 date = timezone.datetime.strptime(date_str, "%Y-%m-%d").date()
@@ -98,11 +99,14 @@ class CalendarEventViewSet(viewsets.ModelViewSet):
         end = start + timedelta(days=7) - timedelta(seconds=1)
 
         events = self.get_queryset().filter(start_time__lt=end, end_time__gt=start)
+        if household_id:
+            events = events.filter(household_id=household_id)
         return Response(CalendarEventListSerializer(events, many=True).data)
 
     @action(detail=False, methods=["get"])
     def day(self, request):
         date_str = request.query_params.get("date")
+        household_id = request.query_params.get("household")
         if date_str:
             try:
                 date = timezone.datetime.strptime(date_str, "%Y-%m-%d").date()
@@ -115,6 +119,8 @@ class CalendarEventViewSet(viewsets.ModelViewSet):
         end = timezone.make_aware(timezone.datetime.combine(date, timezone.datetime.max.time()))
 
         events = self.get_queryset().filter(start_time__lte=end, end_time__gte=start)
+        if household_id:
+            events = events.filter(household_id=household_id)
         return Response(CalendarEventListSerializer(events, many=True).data)
 
     @action(detail=False, methods=["get"])

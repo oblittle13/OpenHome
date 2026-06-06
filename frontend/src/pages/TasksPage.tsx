@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useDeferredValue } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useHousehold } from '@/contexts/HouseholdContext'
 import { taskService } from '@/services/taskService'
 import { format } from 'date-fns'
 import type { Task } from '@/types'
+import toast from 'react-hot-toast'
 import styles from './TasksPage.module.css'
 
 const STATUS_LABELS: Record<string, string> = { backlog: 'Backlog', todo: 'To Do', in_progress: 'In Progress', blocked: 'Blocked', done: 'Done', canceled: 'Canceled' }
 const STATUS_COLORS: Record<string, string> = { backlog: 'var(--color-status-backlog)', todo: 'var(--color-status-todo)', in_progress: 'var(--color-status-in-progress)', blocked: 'var(--color-status-blocked)', done: 'var(--color-status-done)', canceled: 'var(--color-status-canceled)' }
-const PRIORITY_COLORS: Record<string, string> = { low: 'var(--color-priority-low)', medium: 'var(--color-priority-medium)', high: 'var(--color-priority-high)', urgent: 'var(--color-priority-urgent)' }
 
 export function TasksPage() {
   const { currentHousehold, members } = useHousehold()
@@ -19,27 +19,39 @@ export function TasksPage() {
   const [priorityFilter, setPriorityFilter] = useState('')
   const [assigneeFilter, setAssigneeFilter] = useState('')
   const [search, setSearch] = useState('')
+  const deferredSearch = useDeferredValue(search)
+  const canEdit = currentHousehold?.current_user_role !== 'viewer'
 
   useEffect(() => {
-    if (!currentHousehold) return
+    if (!currentHousehold) {
+      setTasks([])
+      setIsLoading(false)
+      return
+    }
     const fetchTasks = async () => {
       setIsLoading(true)
       try {
-        const data = await taskService.getAll({ household: currentHousehold.id, status: statusFilter || undefined, priority: priorityFilter || undefined, assigned_to: assigneeFilter ? parseInt(assigneeFilter) : undefined, search: search || undefined })
+        const data = await taskService.getAll({ household: currentHousehold.id, status: statusFilter || undefined, priority: priorityFilter || undefined, assigned_to: assigneeFilter ? parseInt(assigneeFilter) : undefined, search: deferredSearch || undefined })
         setTasks(data.results)
+      } catch {
+        setTasks([])
+        toast.error('Failed to load tasks')
       } finally {
         setIsLoading(false)
       }
     }
     fetchTasks()
-  }, [currentHousehold, statusFilter, priorityFilter, assigneeFilter, search])
+  }, [currentHousehold, statusFilter, priorityFilter, assigneeFilter, deferredSearch])
 
   const handleComplete = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation()
     try {
       const task = await taskService.complete(id)
       setTasks(prev => prev.map(t => t.id === id ? task : t))
-    } catch {}
+      toast.success('Task completed')
+    } catch {
+      toast.error('Failed to complete task')
+    }
   }
 
   const groupedTasks = tasks.reduce((acc, task) => {
@@ -56,20 +68,20 @@ export function TasksPage() {
           <h1>Tasks</h1>
           <p className={styles.subtitle}>{tasks.length} task{tasks.length !== 1 ? 's' : ''}</p>
         </div>
-        <button className={styles.createButton} onClick={() => navigate('/tasks/new')}>+ New Task</button>
+        {canEdit && <button className={styles.createButton} onClick={() => navigate('/tasks/new')}>+ New Task</button>}
       </div>
 
       <div className={styles.filters}>
-        <input type="text" placeholder="Search tasks..." value={search} onChange={e => setSearch(e.target.value)} className={styles.searchInput} />
-        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className={styles.select}>
+        <input aria-label="Search tasks" type="search" placeholder="Search tasks..." value={search} onChange={e => setSearch(e.target.value)} className={styles.searchInput} />
+        <select aria-label="Filter by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className={styles.select}>
           <option value="">All Statuses</option>
           {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <select value={priorityFilter} onChange={e => setPriorityFilter(e.target.value)} className={styles.select}>
+        <select aria-label="Filter by priority" value={priorityFilter} onChange={e => setPriorityFilter(e.target.value)} className={styles.select}>
           <option value="">All Priorities</option>
           <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option>
         </select>
-        <select value={assigneeFilter} onChange={e => setAssigneeFilter(e.target.value)} className={styles.select}>
+        <select aria-label="Filter by assignee" value={assigneeFilter} onChange={e => setAssigneeFilter(e.target.value)} className={styles.select}>
           <option value="">All Assignees</option>
           {members.map(m => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}
         </select>
@@ -77,10 +89,15 @@ export function TasksPage() {
 
       {isLoading ? (
         <div className={styles.loading}>Loading tasks...</div>
+      ) : !currentHousehold ? (
+        <div className={styles.empty}>
+          <p>Create or select a household to manage tasks.</p>
+          <button className={styles.createButtonSmall} onClick={() => navigate('/household/settings')}>Household Settings</button>
+        </div>
       ) : tasks.length === 0 ? (
         <div className={styles.empty}>
-          <p>No tasks found. Create your first task!</p>
-          <button className={styles.createButtonSmall} onClick={() => navigate('/tasks/new')}>+ Create Task</button>
+          <p>No tasks match the current filters.</p>
+          {canEdit && <button className={styles.createButtonSmall} onClick={() => navigate('/tasks/new')}>+ Create Task</button>}
         </div>
       ) : (
         <div className={styles.columns}>
@@ -94,7 +111,19 @@ export function TasksPage() {
                 </div>
                 <div className={styles.taskList}>
                   {statusTasks.map(task => (
-                    <div key={task.id} className={styles.taskCard} onClick={() => navigate(`/tasks/${task.id}`)}>
+                    <div
+                      key={task.id}
+                      className={styles.taskCard}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => navigate(`/tasks/${task.id}`)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          navigate(`/tasks/${task.id}`)
+                        }
+                      }}
+                    >
                       <div className={styles.taskHeader}>
                         <span className={`${styles.priority} ${styles[task.priority]}`} />
                         <span className={styles.taskTitle}>{task.title}</span>
@@ -108,8 +137,8 @@ export function TasksPage() {
                           </span>
                         )}
                       </div>
-                      {!task.is_completed && (
-                        <button className={styles.completeBtn} onClick={e => handleComplete(task.id, e)} title="Mark complete">✓</button>
+                      {canEdit && !task.is_completed && (
+                        <button className={styles.completeBtn} onClick={e => handleComplete(task.id, e)} title="Mark complete" aria-label={`Mark ${task.title} complete`}>✓</button>
                       )}
                     </div>
                   ))}

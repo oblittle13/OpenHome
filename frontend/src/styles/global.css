@@ -190,6 +190,11 @@ button {
   letter-spacing: 0;
 }
 
+:focus-visible {
+  outline: 3px solid var(--color-primary-100);
+  outline-offset: 2px;
+}
+
 input, textarea, select {
   font-family: inherit;
   font-size: inherit;
@@ -297,6 +302,12 @@ button:disabled {
   h1 {
     font-size: 1.5rem;
   }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -306,5 +317,16 @@ button:disabled {
 
   body {
     font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

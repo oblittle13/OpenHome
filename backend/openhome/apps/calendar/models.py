@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class CalendarEvent(models.Model):
@@ -36,7 +37,7 @@ class CalendarEvent(models.Model):
 
     @property
     def is_past(self):
-        return self.end_time < settings.NOW if hasattr(settings, "NOW") else self.end_time < __import__("django.utils.timezone").now()
+        return self.end_time < timezone.now()
 
     @property
     def overlaps(self):

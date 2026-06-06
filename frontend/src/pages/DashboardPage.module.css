@@ -3,6 +3,13 @@
   width: 100%;
 }
 
+.loading {
+  display: grid;
+  min-height: 50vh;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
 .header {
   margin-bottom: 22px;
 }
@@ -114,6 +121,9 @@
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
   border: 1px solid transparent;
   gap: 10px;
+  width: 100%;
+  color: var(--color-text-primary);
+  text-align: left;
 }
 
 .taskCard:hover,
@@ -122,6 +132,13 @@
   border-color: var(--color-primary);
   background: var(--color-primary-50);
   transform: translateY(-1px);
+}
+
+.taskCard:focus-visible,
+.eventCard:focus-visible,
+.notifCard:focus-visible {
+  outline: 3px solid var(--color-primary-100);
+  outline-offset: 2px;
 }
 
 .taskCard.overdue {

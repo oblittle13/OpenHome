@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { format, isPast, isFuture, isToday } from 'date-fns';
+import { addHours, format, isPast, isFuture, isToday } from 'date-fns';
 import type { CalendarEvent, HouseholdMember } from '@/types';
 import type { CalendarFormData } from './calendarTypes';
 import styles from './EventModal.module.css';
@@ -12,6 +12,7 @@ interface EventModalProps {
   onCreate: (data: CalendarFormData) => Promise<void>;
   onUpdate: (id: number, data: Partial<CalendarEvent>) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
+  canManage?: boolean;
 }
 
 const PRESET_COLORS = [
@@ -23,7 +24,7 @@ const toDateTimeValue = (value: string) => value ? value.slice(0, 16) : '';
 const toAllDayStart = (value: string) => value ? `${value}T00:00` : '';
 const toAllDayEnd = (value: string) => value ? `${value}T23:59` : '';
 
-export function EventModal({ event, initialDate, members, onClose, onCreate, onUpdate, onDelete }: EventModalProps) {
+export function EventModal({ event, initialDate, members, onClose, onCreate, onUpdate, onDelete, canManage = true }: EventModalProps) {
   const [form, setForm] = useState<CalendarFormData>({
     title: '',
     description: '',
@@ -48,8 +49,8 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
     if (!eventStartDate) return false;
     return isFuture(eventStartDate) || isToday(eventStartDate);
   }, [eventStartDate]);
-  const canEdit = isFutureEvent;
-  const canDelete = isFutureEvent;
+  const canEdit = canManage && isFutureEvent;
+  const canDelete = canManage && isFutureEvent;
   const eventTimeLabel = useMemo(() => {
     if (!event || !eventStartDate || !eventEndDate) return '';
     if (event.is_all_day) {
@@ -78,10 +79,11 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
       });
     } else if (initialDate) {
       const dateStr = format(initialDate, "yyyy-MM-dd'T'HH:mm");
+      const endDateStr = format(addHours(initialDate, 1), "yyyy-MM-dd'T'HH:mm");
       setForm(prev => ({
         ...prev,
         start_time: dateStr,
-        end_time: dateStr,
+        end_time: endDateStr,
       }));
     }
   }, [event, initialDate]);
@@ -103,7 +105,7 @@ export function EventModal({ event, initialDate, members, onClose, onCreate, onU
           start_time: startTime,
           end_time: endTime,
           is_all_day: form.is_all_day,
-          assigned_to: form.assigned_to ? parseInt(form.assigned_to) : undefined,
+          assigned_to: form.assigned_to ? parseInt(form.assigned_to) : null,
           color: form.color,
         });
       } else {

@@ -21,7 +21,11 @@ export function useUnreadNotifications() {
   useEffect(() => {
     fetchCount()
     const interval = setInterval(fetchCount, 30000)
-    return () => clearInterval(interval)
+    window.addEventListener('notifications:changed', fetchCount)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('notifications:changed', fetchCount)
+    }
   }, [])
 
   return state

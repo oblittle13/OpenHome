@@ -182,8 +182,57 @@
   color: var(--color-success);
 }
 
+.commentList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment {
+  padding: 10px 12px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius);
+}
+
+.commentHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 0.75rem;
+}
+
+.commentHeader span {
+  color: var(--color-text-muted);
+}
+
+.tagList {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag {
+  padding: 4px 9px;
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
 .actionBtn.complete:hover {
   background: var(--color-success-50);
+}
+
+.actionBtn.danger {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.actionBtn.danger:hover {
+  background: var(--color-error-50);
 }
 
 .detail {

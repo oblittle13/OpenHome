@@ -12,6 +12,8 @@ export function ReceiptsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [showUnallocated, setShowUnallocated] = useState(false)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [totals, setTotals] = useState<Awaited<ReturnType<typeof receiptService.getTotals>> | null>(null)
 
   useEffect(() => {
@@ -19,19 +21,30 @@ export function ReceiptsPage() {
     const fetch = async () => {
       setIsLoading(true)
       try {
-        const params: Parameters<typeof receiptService.getAll>[0] = {
+        const params = {
           household: currentHousehold.id,
           search: search || undefined,
           has_unallocated: showUnallocated || undefined,
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
         }
-        const data = await receiptService.getAll(params)
+        const [data, totalsData] = await Promise.all([
+          receiptService.getAll(params),
+          receiptService.getTotals(currentHousehold.id),
+        ])
         setReceipts(data.results)
-        const totalsData = await receiptService.getTotals(currentHousehold.id)
         setTotals(totalsData)
-      } finally { setIsLoading(false) }
+      } finally {
+        setIsLoading(false)
+      }
     }
     fetch()
-  }, [currentHousehold, search, showUnallocated])
+  }, [currentHousehold, search, showUnallocated, dateFrom, dateTo])
+
+  const clearDates = () => {
+    setDateFrom('')
+    setDateTo('')
+  }
 
   return (
     <div className={styles.page}>
@@ -39,17 +52,22 @@ export function ReceiptsPage() {
         <h1>Receipts</h1>
         <button className={styles.createBtn} onClick={() => navigate('/receipts/new')}>+ Add Receipt</button>
       </div>
+
       {totals && (
-        <div className={styles.statsRow}>
+        <div className={styles.statsGrid}>
+          <div className={styles.stat}>
+            <span className={styles.statValue}>${parseFloat(String(totals.monthly) || '0').toFixed(0)}</span>
+            <span className={styles.statLabel}>This Month</span>
+          </div>
+          <div className={styles.stat}>
+            <span className={styles.statValue}>${parseFloat(String(totals.annual) || '0').toFixed(0)}</span>
+            <span className={styles.statLabel}>This Year</span>
+          </div>
           <div className={styles.stat}>
             <span className={styles.statValue}>{totals.count}</span>
-            <span className={styles.statLabel}>Total Receipts</span>
+            <span className={styles.statLabel}>Receipts</span>
           </div>
-          <div className={styles.stat}>
-            <span className={styles.statValue}>${parseFloat(totals.total || '0').toFixed(0)}</span>
-            <span className={styles.statLabel}>Total Spent</span>
-          </div>
-          {totals.unallocated_count !== undefined && totals.unallocated_count > 0 && (
+          {(totals.unallocated_count ?? 0) > 0 && (
             <div className={`${styles.stat} ${styles.statWarning}`}>
               <span className={styles.statValue}>{totals.unallocated_count}</span>
               <span className={styles.statLabel}>Unallocated</span>
@@ -57,15 +75,43 @@ export function ReceiptsPage() {
           )}
         </div>
       )}
+
       <div className={styles.filters}>
-        <input type="text" placeholder="Search receipts..." value={search} onChange={e => setSearch(e.target.value)} className={styles.searchInput} />
+        <input
+          type="text"
+          placeholder="Search receipts..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className={styles.searchInput}
+        />
+        <div className={styles.dateFilters}>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={e => setDateFrom(e.target.value)}
+            className={styles.dateInput}
+            title="From date"
+          />
+          <span className={styles.dateSep}>–</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={e => setDateTo(e.target.value)}
+            className={styles.dateInput}
+            title="To date"
+          />
+          {(dateFrom || dateTo) && (
+            <button className={styles.clearDatesBtn} onClick={clearDates} title="Clear dates">✕</button>
+          )}
+        </div>
         <button
           className={`${styles.filterBtn} ${showUnallocated ? styles.filterBtnActive : ''}`}
           onClick={() => setShowUnallocated(!showUnallocated)}
         >
-          {showUnallocated ? 'Show All' : 'Show Unallocated'}
+          {showUnallocated ? 'All' : 'Unallocated'}
         </button>
       </div>
+
       {isLoading ? (
         <div className={styles.loading}>Loading...</div>
       ) : receipts.length === 0 ? (
@@ -79,14 +125,14 @@ export function ReceiptsPage() {
             <div key={r.id} className={styles.card} onClick={() => navigate(`/receipts/${r.id}`)}>
               <div className={styles.cardMain}>
                 <span className={styles.merchant}>{r.merchant}</span>
-                <span className={styles.date}>{format(new Date(r.purchase_date), 'MMM d, yyyy')}</span>
+                <span className={styles.amount}>${parseFloat(r.total_amount).toFixed(2)}</span>
               </div>
               <div className={styles.cardMeta}>
-                {r.paid_by_name && <span className={styles.paidBy}>{r.paid_by_name}</span>}
-                <span className={styles.amount}>${parseFloat(r.total_amount).toFixed(2)}</span>
+                <span className={styles.date}>{format(new Date(r.purchase_date), 'MMM d, yyyy')}</span>
+                {r.paid_by_name && <span className={styles.paidBy}>· {r.paid_by_name}</span>}
                 <span className={styles.items}>{r.line_items_count || 0} items</span>
                 {(r.allocation_balance && parseFloat(r.allocation_balance) > 0) && (
-                  <span className={styles.unallocatedBadge}>Unallocated: ${parseFloat(r.allocation_balance).toFixed(2)}</span>
+                  <span className={styles.unallocatedBadge}>Unallocated</span>
                 )}
               </div>
             </div>

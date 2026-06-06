@@ -43,6 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const updateProfile = useCallback(async (data: Partial<User>) => {
+    const updated = await authService.updateProfile(data)
+    setUser(updated)
+  }, [])
+
   useEffect(() => {
     const initAuth = async () => {
       if (authService.isAuthenticated()) {
@@ -54,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser])
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, register, logout, updateProfile: refreshUser, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, isAuthenticated: !!user, login, register, logout, updateProfile, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )

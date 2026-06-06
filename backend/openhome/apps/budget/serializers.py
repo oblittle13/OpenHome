@@ -3,6 +3,7 @@ from .models import Account, BudgetCategory
 
 
 class AccountSerializer(serializers.ModelSerializer):
+    account_type = serializers.ChoiceField(choices=["checking", "savings", "credit_card", "cash", "investment", "loan", "mortgage", "other"])
     household_name = serializers.CharField(source="household.name", read_only=True)
     available_credit = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     utilization = serializers.FloatField(read_only=True)

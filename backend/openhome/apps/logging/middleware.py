@@ -2,7 +2,6 @@ import sys
 import traceback
 import time
 import logging
-from django.conf import settings
 from django.utils import timezone
 from django.utils.deprecation import MiddlewareMixin
 from django.http import JsonResponse

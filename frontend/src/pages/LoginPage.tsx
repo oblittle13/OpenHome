@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTheme } from '@/contexts/ThemeContext'
-import { authService } from '@/services/authService'
 import toast from 'react-hot-toast'
 import styles from './LoginPage.module.css'
 
@@ -43,12 +42,12 @@ export function LoginPage() {
   const handleDemoLogin = async (userEmail: string) => {
     setIsLoading(true)
     try {
-      await authService.login(userEmail, 'password123')
       await login(userEmail, 'password123')
       toast.success(`Logged in as ${userEmail}`)
       navigate('/')
     } catch {
       toast.error('Demo login failed. Please seed the database first.')
+    } finally {
       setIsLoading(false)
     }
   }

@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/budget/", include("openhome.apps.budget.urls")),
     path("api/receipts/", include("openhome.apps.receipts.urls")),
     path("api/notifications/", include("openhome.apps.notifications.urls")),
+    path("api/comments/", include("openhome.apps.comments.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]

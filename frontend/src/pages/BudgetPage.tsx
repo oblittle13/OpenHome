@@ -1,20 +1,31 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useHousehold } from '@/contexts/HouseholdContext'
 import { budgetService } from '@/services/budgetService'
+import { format } from 'date-fns'
+import toast from 'react-hot-toast'
 import styles from './BudgetPage.module.css'
 
 export function BudgetPage() {
   const { currentHousehold } = useHousehold()
+  const navigate = useNavigate()
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof budgetService.getSummary>> | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    if (!currentHousehold) return
+    if (!currentHousehold) {
+      setSummary(null)
+      setIsLoading(false)
+      return
+    }
     const fetch = async () => {
       setIsLoading(true)
       try {
         const data = await budgetService.getSummary(currentHousehold.id)
         setSummary(data)
+      } catch {
+        setSummary(null)
+        toast.error('Failed to load budget')
       } finally {
         setIsLoading(false)
       }
@@ -23,6 +34,7 @@ export function BudgetPage() {
   }, [currentHousehold])
 
   if (isLoading) return <div className={styles.loading}>Loading budget...</div>
+  if (!currentHousehold) return <div className={styles.empty}>Create or select a household to start budgeting.</div>
   if (!summary) return <div className={styles.empty}>No budget data available</div>
 
   const percentUsed = summary.percent_used || 0
@@ -30,8 +42,14 @@ export function BudgetPage() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1>Budget Overview</h1>
-        <p className={styles.subtitle}>{summary.year} - {summary.month}</p>
+        <div>
+          <h1>Budget Overview</h1>
+          <p className={styles.subtitle}>{format(new Date(summary.year, Number(summary.month) - 1), 'MMMM yyyy')}</p>
+        </div>
+        <div className={styles.headerActions}>
+          <button onClick={() => navigate('/budget/accounts')}>Accounts</button>
+          <button className={styles.primaryAction} onClick={() => navigate('/budget/categories')}>Manage Categories</button>
+        </div>
       </div>
 
       <div className={styles.summaryCards}>

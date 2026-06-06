@@ -21,7 +21,9 @@ export function useNotifications() {
     try {
       const data = await notificationService.getUnreadCount()
       setUnreadCount(data.unread)
-    } catch {}
+    } catch {
+      setUnreadCount(0)
+    }
   }, [])
 
   const markAsRead = useCallback(async (id: number) => {

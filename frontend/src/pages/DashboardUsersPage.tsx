@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import api from '@/services/api'
+import toast from 'react-hot-toast'
+import styles from './DashboardUsersPage.module.css'
 
 interface DashboardUser {
   id: number
@@ -11,38 +13,47 @@ interface DashboardUser {
   last_login: string | null
 }
 
+const emptyForm = { username: '', email: '', password: '', is_active: true, is_staff: false }
+
 export function DashboardUsersPage() {
   const [users, setUsers] = useState<DashboardUser[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<DashboardUser | null>(null)
-  const [form, setForm] = useState({ username: '', email: '', password: '', is_active: true, is_staff: false })
+  const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
 
   const fetchUsers = async () => {
+    setLoading(true)
     try {
-      const res = await api.get('/dashboard-users/')
-      setUsers(res.data)
-      setError(null)
+      const response = await api.get<DashboardUser[]>('/dashboard-users/')
+      setUsers(response.data)
     } catch {
-      setError('Failed to load users')
+      toast.error('Failed to load dashboard users')
     } finally {
       setLoading(false)
     }
   }
 
-  useEffect(() => { fetchUsers() }, [])
+  useEffect(() => {
+    fetchUsers()
+  }, [])
 
   const openCreate = () => {
     setEditing(null)
-    setForm({ username: '', email: '', password: '', is_active: true, is_staff: false })
+    setForm(emptyForm)
     setShowModal(true)
   }
 
   const openEdit = (user: DashboardUser) => {
     setEditing(user)
-    setForm({ username: user.username, email: user.email, password: '', is_active: user.is_active, is_staff: user.is_staff })
+    setForm({
+      username: user.username,
+      email: user.email,
+      password: '',
+      is_active: user.is_active,
+      is_staff: user.is_staff,
+    })
     setShowModal(true)
   }
 
@@ -53,129 +64,106 @@ export function DashboardUsersPage() {
       if (editing) {
         await api.patch(`/dashboard-users/${editing.id}/`, form)
       } else {
-        if (!form.password) { setError('Password is required'); setSaving(false); return }
         await api.post('/dashboard-users/', form)
       }
       setShowModal(false)
-      fetchUsers()
+      toast.success(editing ? 'Dashboard user updated' : 'Dashboard user created')
+      await fetchUsers()
     } catch {
-      setError('Save failed')
+      toast.error('Failed to save dashboard user')
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Delete this dashboard user?')) return
+  const handleDelete = async (user: DashboardUser) => {
+    if (!confirm(`Delete ${user.username}?`)) return
     try {
-      await api.delete(`/dashboard-users/${id}/`)
-      fetchUsers()
+      await api.delete(`/dashboard-users/${user.id}/`)
+      setUsers(current => current.filter(item => item.id !== user.id))
+      toast.success('Dashboard user deleted')
     } catch {
-      setError('Delete failed')
+      toast.error('Failed to delete dashboard user')
     }
   }
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1>Dashboard Users</h1>
-        <button className="btn btn-primary" onClick={openCreate}>+ Add User</button>
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <div>
+          <h1>Dashboard Users</h1>
+          <p>Manage access to the system monitoring dashboard.</p>
+        </div>
+        <button className={styles.primaryBtn} onClick={openCreate}>Add User</button>
       </div>
 
-      {error && <div className="alert alert-error" style={{ marginBottom: 16 }}>{error}</div>}
-
       {loading ? (
-        <p>Loading...</p>
+        <div className={styles.state}>Loading users...</div>
+      ) : users.length === 0 ? (
+        <div className={styles.state}>No dashboard users have been created.</div>
       ) : (
-        <table className="table" style={{ width: '100%', borderCollapse: 'collapse', background: 'var(--color-surface)', borderRadius: 8 }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--color-border)' }}>
-              <th style={{ padding: '10px 12px', textAlign: 'left' }}>Username</th>
-              <th style={{ padding: '10px 12px', textAlign: 'left' }}>Email</th>
-              <th style={{ padding: '10px 12px', textAlign: 'center' }}>Staff</th>
-              <th style={{ padding: '10px 12px', textAlign: 'center' }}>Active</th>
-              <th style={{ padding: '10px 12px', textAlign: 'left' }}>Created</th>
-              <th style={{ padding: '10px 12px', textAlign: 'left' }}>Last Login</th>
-              <th style={{ padding: '10px 12px', textAlign: 'right' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map(u => (
-              <tr key={u.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                <td style={{ padding: '10px 12px' }}>{u.username}</td>
-                <td style={{ padding: '10px 12px' }}>{u.email || '—'}</td>
-                <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                  {u.is_staff ? <span style={{ color: 'var(--color-success)' }}>Yes</span> : 'No'}
-                </td>
-                <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                  {u.is_active ? <span style={{ color: 'var(--color-success)' }}>Active</span> : <span style={{ color: 'var(--color-error)' }}>Inactive</span>}
-                </td>
-                <td style={{ padding: '10px 12px' }}>{new Date(u.created_at).toLocaleDateString()}</td>
-                <td style={{ padding: '10px 12px' }}>{u.last_login ? new Date(u.last_login).toLocaleDateString() : 'Never'}</td>
-                <td style={{ padding: '10px 12px', textAlign: 'right' }}>
-                  <button className="btn btn-sm" style={{ marginRight: 8 }} onClick={() => openEdit(u)}>Edit</button>
-                  <button className="btn btn-sm btn-danger" onClick={() => handleDelete(u.id)}>Delete</button>
-                </td>
+        <div className={styles.tableWrap}>
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Staff</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Last Login</th>
+                <th><span className="sr-only">Actions</span></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map(user => (
+                <tr key={user.id}>
+                  <td data-label="Username"><strong>{user.username}</strong></td>
+                  <td data-label="Email">{user.email || 'Not set'}</td>
+                  <td data-label="Staff">{user.is_staff ? 'Yes' : 'No'}</td>
+                  <td data-label="Status">
+                    <span className={user.is_active ? styles.active : styles.inactive}>
+                      {user.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td data-label="Created">{new Date(user.created_at).toLocaleDateString()}</td>
+                  <td data-label="Last Login">{user.last_login ? new Date(user.last_login).toLocaleDateString() : 'Never'}</td>
+                  <td className={styles.rowActions}>
+                    <button onClick={() => openEdit(user)}>Edit</button>
+                    <button className={styles.deleteBtn} onClick={() => handleDelete(user)}>Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {showModal && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex',
-          alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{ background: 'var(--color-surface)', padding: 24, borderRadius: 12, width: 400, maxWidth: '90vw' }}>
-            <h3 style={{ marginBottom: 16 }}>{editing ? 'Edit User' : 'Create User'}</h3>
+        <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="dashboard-user-modal-title">
+          <div className={styles.modalContent}>
+            <h2 id="dashboard-user-modal-title">{editing ? 'Edit Dashboard User' : 'Create Dashboard User'}</h2>
             <form onSubmit={handleSave}>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: 'block', marginBottom: 4 }}>Username</label>
-                <input
-                  className="form-input"
-                  value={form.username}
-                  onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
-                  required
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border)' }}
-                />
+              <label>
+                Username
+                <input value={form.username} onChange={e => setForm(current => ({ ...current, username: e.target.value }))} required />
+              </label>
+              <label>
+                Email
+                <input type="email" value={form.email} onChange={e => setForm(current => ({ ...current, email: e.target.value }))} />
+              </label>
+              <label>
+                {editing ? 'New Password' : 'Password'}
+                <input type="password" value={form.password} onChange={e => setForm(current => ({ ...current, password: e.target.value }))} required={!editing} />
+                {editing && <span>Leave blank to keep the current password.</span>}
+              </label>
+              <div className={styles.checks}>
+                <label><input type="checkbox" checked={form.is_active} onChange={e => setForm(current => ({ ...current, is_active: e.target.checked }))} /> Active</label>
+                <label><input type="checkbox" checked={form.is_staff} onChange={e => setForm(current => ({ ...current, is_staff: e.target.checked }))} /> Staff</label>
               </div>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: 'block', marginBottom: 4 }}>Email</label>
-                <input
-                  className="form-input"
-                  type="email"
-                  value={form.email}
-                  onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border)' }}
-                />
-              </div>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: 'block', marginBottom: 4 }}>{editing ? 'New Password (leave blank to keep)' : 'Password'}</label>
-                <input
-                  className="form-input"
-                  type="password"
-                  value={form.password}
-                  onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-                  required={!editing}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border)' }}
-                />
-              </div>
-              <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={form.is_active} onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))} />
-                  Active
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={form.is_staff} onChange={e => setForm(f => ({ ...f, is_staff: e.target.checked }))} />
-                  Staff
-                </label>
-              </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving}>
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
+              <div className={styles.modalActions}>
+                <button type="button" onClick={() => setShowModal(false)}>Cancel</button>
+                <button type="submit" className={styles.primaryBtn} disabled={saving}>{saving ? 'Saving...' : 'Save User'}</button>
               </div>
             </form>
           </div>

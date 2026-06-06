@@ -81,6 +81,9 @@ class TaskComment(models.Model):
         verbose_name_plural = "task comments"
         ordering = ["created_at"]
 
+    def __str__(self):
+        return self.content
+
 
 class RecurringRule(models.Model):
     class FrequencyChoices(models.TextChoices):

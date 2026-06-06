@@ -36,6 +36,20 @@ export interface UploadImageData {
   image: File
 }
 
+export interface ScanResult {
+  text: string
+  confidence: number
+  merchant: string
+  total: string | null
+  tax: string | null
+  line_items: Array<{
+    name: string
+    quantity: string
+    unit_price: string
+  }>
+  error?: string
+}
+
 export const receiptService = {
   getAll: async (params?: ReceiptFilters) => {
     const response = await api.get<PaginatedResponse<Receipt>>('/receipts/', { params })
@@ -81,9 +95,13 @@ export const receiptService = {
     return response.data
   },
 
-  getComments: async (receiptId: number) => {
-    const response = await api.get<ReceiptComment[]>(`/receipts/comments/?receipt=${receiptId}`)
-    return response.data
+  getComments: async (receiptId: number): Promise<ReceiptComment[]> => {
+    const response = await api.get(`/receipts/comments/?receipt=${receiptId}`)
+    const data = response.data
+    // Backend may return paginated {results: [...]} or plain array
+    if (Array.isArray(data)) return data
+    if (data && Array.isArray(data.results)) return data.results
+    return []
   },
 
   createComment: async (data: CreateCommentData) => {
@@ -105,8 +123,14 @@ export const receiptService = {
     return response.data
   },
 
-  processOcr: async (imageId: number) => {
-    const response = await api.post<{ status: string }>('/receipts/images/process/', { image_id: imageId })
+  scanImage: async (image: File): Promise<ScanResult> => {
+    const formData = new FormData()
+    formData.append('image', image)
+    const response = await api.post<ScanResult>('/receipts/images/scan/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
     return response.data
   },
 }
+
+export type { CategoryBreakdown }

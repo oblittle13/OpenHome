@@ -22,6 +22,26 @@
   color: var(--color-text-secondary);
 }
 
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sectionHeader h2 {
+  margin-bottom: 0;
+}
+
+.sectionHeader button {
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -38,6 +58,12 @@
   border-radius: var(--radius-md);
   border-top: 3px solid;
   flex-wrap: wrap;
+  cursor: pointer;
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--color-primary-100);
+  outline-offset: 2px;
 }
 
 .card.active {
@@ -148,6 +174,22 @@
   width: 100%;
 }
 
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.field textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
 .field input:focus {
   outline: none;
   border-color: var(--color-primary);
@@ -191,6 +233,44 @@
   opacity: 0.6;
 }
 
+.settingsForm {
+  display: grid;
+  gap: 4px;
+}
+
+.inviteList {
+  display: grid;
+  gap: 8px;
+}
+
+.inviteCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.inlineActions {
+  display: flex;
+  gap: 8px;
+}
+
+.dangerBtn {
+  padding: 9px 16px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--color-error);
+  color: var(--color-text-inverse);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dangerBtn:disabled {
+  opacity: 0.6;
+}
+
 @media (min-width: 640px) {
   .page h1 {
     font-size: 1.75rem;
@@ -205,6 +285,16 @@
   .section h2 {
     font-size: 1rem;
     margin-bottom: 16px;
+  }
+
+  .settingsForm {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: end;
+    column-gap: 16px;
+  }
+
+  .settingsForm .inlineActions {
+    grid-column: 1 / -1;
   }
 
   .list {
@@ -281,5 +371,21 @@
     width: 100%;
     text-align: center;
     margin-top: 8px;
+  }
+
+  .sectionHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inviteCard,
+  .inlineActions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inlineActions button,
+  .sectionHeader button {
+    width: 100%;
   }
 }

@@ -68,7 +68,7 @@ export const taskService = {
   },
 
   getComments: async (taskId: number) => {
-    const response = await api.get<TaskComment[]>(`/tasks/tasks/${taskId}/`)
+    const response = await api.get<TaskComment[]>(`/tasks/tasks/${taskId}/comments/`)
     return response.data
   },
 

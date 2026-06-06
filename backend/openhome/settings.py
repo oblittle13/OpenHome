@@ -28,7 +28,7 @@ INSTALLED_APPS = [
     "django_extensions",
     "drf_spectacular",
     # Local apps
-"openhome.apps.core",
+    "openhome.apps.core",
     "openhome.apps.accounts",
     "openhome.apps.households",
     "openhome.apps.tasks",
@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "openhome.apps.receipts",
     "openhome.apps.notifications",
     "openhome.apps.logging",
+    "openhome.apps.comments",
 ]
 
 MIDDLEWARE = [

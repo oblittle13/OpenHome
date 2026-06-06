@@ -20,6 +20,8 @@ class Notification(models.Model):
         RECEIPT_COMMENT = "receipt_comment", "Receipt Comment"
         MEMBER_JOINED = "member_joined", "Member Joined"
         INVITE_RECEIVED = "invite_received", "Invite Received"
+        COMMENT_MENTION = "comment_mention", "Comment Mention"
+        COMMENT_REPLY = "comment_reply", "Comment Reply"
         GENERAL = "general", "General"
 
     household = models.ForeignKey("households.Household", on_delete=models.CASCADE, related_name="notifications")

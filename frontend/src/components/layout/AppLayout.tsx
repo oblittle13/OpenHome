@@ -103,6 +103,22 @@ export function AppLayout() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSidebarOpen(false)
+        setShowUserMenu(false)
+        setShowHouseholdMenu(false)
+      }
+    }
+    document.addEventListener('keydown', handleEscape)
+    document.body.style.overflow = sidebarOpen ? 'hidden' : ''
+    return () => {
+      document.removeEventListener('keydown', handleEscape)
+      document.body.style.overflow = ''
+    }
+  }, [sidebarOpen])
+
   const handleLogout = async () => {
     setShowUserMenu(false)
     await logout()
@@ -120,7 +136,7 @@ export function AppLayout() {
       <aside
         ref={sidebarRef}
         className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}
-        aria-hidden={!sidebarOpen && window.innerWidth < 768}
+        aria-label="Main navigation"
       >
         <div className={styles.sidebarHeader}>
           <div className={styles.logo}>
@@ -141,6 +157,7 @@ export function AppLayout() {
             <button
               className={styles.householdButton}
               onClick={() => setShowHouseholdMenu(!showHouseholdMenu)}
+              aria-expanded={showHouseholdMenu}
               style={{ borderColor: currentHousehold?.color || 'var(--color-primary)' }}
             >
               <span className={styles.householdDot} style={{ background: currentHousehold?.color || 'var(--color-primary)' }} />
@@ -203,7 +220,8 @@ export function AppLayout() {
       </aside>
 
       {sidebarOpen && (
-        <div
+        <button
+          type="button"
           className={styles.overlay}
           onClick={() => setSidebarOpen(false)}
           aria-label="Close sidebar"
@@ -237,7 +255,7 @@ export function AppLayout() {
             >
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
-            <NavLink to="/notifications/reminders/new" className={styles.headerButton} title="Send Reminder">
+            <NavLink to="/notifications/reminders/new" className={`${styles.headerButton} ${styles.reminderButton}`} title="Send Reminder">
               <Icon name="mail" />
             </NavLink>
             <NavLink to="/notifications" className={styles.headerButton} title="Notifications">
@@ -245,7 +263,7 @@ export function AppLayout() {
               {unreadCount > 0 && <span className={styles.notificationDot} />}
             </NavLink>
             <div className={styles.userMenu} ref={userMenuRef}>
-              <button className={styles.userButton} onClick={() => setShowUserMenu(!showUserMenu)}>
+              <button className={styles.userButton} onClick={() => setShowUserMenu(!showUserMenu)} aria-expanded={showUserMenu}>
                 <div className={styles.avatar}>{user?.first_name?.[0] || user?.username?.[0] || 'U'}</div>
                 <span className={styles.userName}>{user?.full_name || user?.username}</span>
                 <span className={styles.dropdownArrow}><Icon name="chevronDown" /></span>
@@ -267,6 +285,27 @@ export function AppLayout() {
         <main className={styles.content}>
           <Outlet />
         </main>
+
+        <nav className={styles.mobileNav} aria-label="Mobile navigation">
+          {navItems.slice(0, 4).map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) => `${styles.mobileNavItem} ${isActive ? styles.mobileNavItemActive : ''}`}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+          <button type="button" className={styles.mobileNavItem} onClick={() => setSidebarOpen(true)}>
+            <span className={styles.mobileMoreIcon}>
+              <Icon name="menu" />
+              {unreadCount > 0 && <span className={styles.mobileBadge}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+            </span>
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   )

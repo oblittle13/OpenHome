@@ -1,5 +1,7 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+import secrets
 
 
 class Household(models.Model):
@@ -66,7 +68,17 @@ class HouseholdMembership(models.Model):
         verbose_name_plural = "household memberships"
 
     def __str__(self):
-        return f"{self.user.email} in {self.household.name} as {self.role}"
+        return f"{self.user.username} - {self.household.name}"
+
+
+class HouseholdInviteManager(models.Manager):
+    def create(self, **kwargs):
+        kwargs.setdefault("token", secrets.token_urlsafe(48))
+        household = kwargs.get("household")
+        if "invited_by" not in kwargs and household:
+            kwargs["invited_by"] = household.created_by
+        kwargs.setdefault("expires_at", timezone.now() + timezone.timedelta(days=7))
+        return super().create(**kwargs)
 
 
 class HouseholdInvite(models.Model):
@@ -79,8 +91,12 @@ class HouseholdInvite(models.Model):
     expires_at = models.DateTimeField()
     accepted_at = models.DateTimeField(null=True, blank=True)
     is_used = models.BooleanField(default=False)
+    objects = HouseholdInviteManager()
 
     class Meta:
         db_table = "household_invites"
         verbose_name = "household invite"
         verbose_name_plural = "household invites"
+
+
+Invite = HouseholdInvite

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { calendarService } from '@/services/calendarService';
 import { taskService } from '@/services/taskService';
-import { format, addDays, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfDay, endOfDay } from 'date-fns';
+import { format, addDays, addHours, addMonths, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfDay, endOfDay } from 'date-fns';
 import toast from 'react-hot-toast';
 import type { CalendarEvent, Task } from '@/types';
 import type { CalendarView, CalendarFormData } from './calendarTypes';
@@ -16,7 +16,7 @@ interface UseCalendarOptions {
 
 export function useCalendar({ householdId }: UseCalendarOptions) {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [view, setView] = useState<CalendarView>('month');
+  const [view, setView] = useState<CalendarView>(() => window.innerWidth <= 640 ? 'day' : 'month');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -179,13 +179,16 @@ export function useCalendar({ householdId }: UseCalendarOptions) {
   const handleCreateEvent = useCallback(async (data: CalendarFormData) => {
     if (!householdId || !data.title || !data.start_time) return;
     try {
+      const endTime = data.end_time && new Date(data.end_time) > new Date(data.start_time)
+        ? data.end_time
+        : format(addHours(new Date(data.start_time), 1), "yyyy-MM-dd'T'HH:mm:ss");
       await calendarService.create({
         household: householdId,
         title: data.title,
         description: data.description || undefined,
         location: data.location || undefined,
         start_time: data.start_time,
-        end_time: data.end_time || data.start_time,
+        end_time: endTime,
         is_all_day: data.is_all_day,
         assigned_to: data.assigned_to ? parseInt(data.assigned_to) : undefined,
         color: data.color,

@@ -1,19 +1,21 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { taskService } from '@/services/taskService'
+import { useHousehold } from '@/contexts/HouseholdContext'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
 import type { Task } from '@/types'
+import { CommentThread } from '@/components/comments/CommentThread'
 import styles from './TaskDetailPage.module.css'
 
 export function TaskDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { currentHousehold } = useHousehold()
   const [task, setTask] = useState<Awaited<ReturnType<typeof taskService.getById>> | null>(null)
   const [blockerTasks, setBlockerTasks] = useState<Task[]>([])
-  const [comments, setComments] = useState<{ id: number; author_name: string; content: string; created_at: string }[]>([])
-  const [newComment, setNewComment] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const canEdit = currentHousehold?.current_user_role !== 'viewer'
 
   useEffect(() => {
     if (!id) return
@@ -42,7 +44,9 @@ export function TaskDetailPage() {
       const updated = await taskService.update(task.id, { status: newStatus as never })
       setTask(updated)
       toast.success(`Status updated to ${newStatus}`)
-    } catch {}
+    } catch {
+      toast.error('Failed to update status')
+    }
   }
 
   const handleComplete = async () => {
@@ -51,7 +55,9 @@ export function TaskDetailPage() {
       const updated = await taskService.complete(task.id)
       setTask(updated)
       toast.success('Task completed!')
-    } catch {}
+    } catch {
+      toast.error('Failed to complete task')
+    }
   }
 
   const handleReopen = async () => {
@@ -60,18 +66,20 @@ export function TaskDetailPage() {
       const updated = await taskService.reopen(task.id)
       setTask(updated)
       toast.success('Task reopened')
-    } catch {}
+    } catch {
+      toast.error('Failed to reopen task')
+    }
   }
 
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!task || !newComment.trim()) return
+  const handleDelete = async () => {
+    if (!task || !confirm(`Delete "${task.title}"?`)) return
     try {
-      const comment = await taskService.addComment(task.id, newComment)
-      setComments(prev => [...prev, comment])
-      setNewComment('')
-      toast.success('Comment added')
-    } catch {}
+      await taskService.delete(task.id)
+      toast.success('Task deleted')
+      navigate('/tasks')
+    } catch {
+      toast.error('Failed to delete task')
+    }
   }
 
   if (isLoading) return <div className={styles.loading}>Loading...</div>
@@ -96,19 +104,25 @@ export function TaskDetailPage() {
               <p>{task.description}</p>
             </div>
           )}
+          {task.tags.length > 0 && (
+            <div className={styles.tagList}>
+              {task.tags.map(tag => <span key={tag} className={styles.tag}>{tag}</span>)}
+            </div>
+          )}
 
           <div className={styles.section}>
-            <h3>Comments</h3>
-            <form onSubmit={handleAddComment} className={styles.commentForm}>
-              <textarea value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Add a comment..." rows={3} className={styles.textarea} />
-              <button type="submit" className={styles.submitBtn} disabled={!newComment.trim()}>Add Comment</button>
-            </form>
-            {comments.length === 0 && <p className={styles.noComments}>No comments yet</p>}
+            {task.household && (
+              <CommentThread
+                entityType="task"
+                entityId={task.id}
+                householdId={task.household}
+              />
+            )}
           </div>
         </div>
 
         <div className={styles.sidebar}>
-          <div className={styles.card}>
+          {canEdit && <div className={styles.card}>
             <h3>Actions</h3>
             {task.is_completed ? (
               <button className={styles.actionBtn} onClick={handleReopen}>Reopen Task</button>
@@ -116,11 +130,12 @@ export function TaskDetailPage() {
               <button className={`${styles.actionBtn} ${styles.complete}`} onClick={handleComplete}>✓ Complete Task</button>
             )}
             <button className={styles.actionBtn} onClick={() => navigate(`/tasks/${id}/edit`)}>Edit Task</button>
-          </div>
+            <button className={`${styles.actionBtn} ${styles.danger}`} onClick={handleDelete}>Delete Task</button>
+          </div>}
 
           <div className={styles.card}>
             <h3>Details</h3>
-            <div className={styles.detail}><span>Status</span><select value={task.status} onChange={e => handleStatusChange(e.target.value)} className={styles.select}><option value="backlog">Backlog</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="done">Done</option><option value="canceled">Canceled</option></select></div>
+            <div className={styles.detail}><span>Status</span>{canEdit ? <select value={task.status} onChange={e => handleStatusChange(e.target.value)} className={styles.select}><option value="backlog">Backlog</option><option value="todo">To Do</option><option value="in_progress">In Progress</option><option value="blocked">Blocked</option><option value="done">Done</option><option value="canceled">Canceled</option></select> : <span>{task.status.replace('_', ' ')}</span>}</div>
             <div className={styles.detail}><span>Priority</span><span className={`${styles.priority} ${styles[task.priority]}`}>{task.priority}</span></div>
             {task.assigned_to_name && <div className={styles.detail}><span>Assigned to</span><span>{task.assigned_to_name}</span></div>}
             {task.due_date && <div className={styles.detail}><span>Due</span><span className={task.is_overdue ? styles.overdue : ''}>{format(new Date(task.due_date), 'PPp')}</span></div>}

@@ -259,3 +259,130 @@ class TestReceiptSplitting:
         data = {"ids": [item.id], "updates": {"name": "Updated Name", "notes": "Updated notes"}}
         response = api_client_auth.post("/api/receipts/line-items/batch_update/", data, format="json")
         assert response.status_code in [status.HTTP_200_OK, status.HTTP_400_BAD_REQUEST]
+
+
+class TestOCRService:
+    """Unit tests for OCRService — no DB required."""
+
+    def test_parse_line_items_basic(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Burger 8.99\nFries 2.99\nSoda 1.50\nTotal 13.48"
+        items = OCRService.parse_line_items(text)
+        assert len(items) == 3
+        names = [i["name"] for i in items]
+        assert "Burger" in names
+        assert "Fries" in names
+        assert "Soda" in names
+
+    def test_parse_line_items_with_dollar_sign(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Apple Juice $3.49"
+        items = OCRService.parse_line_items(text)
+        assert len(items) == 1
+        assert items[0]["unit_price"] == Decimal("3.49")
+
+    def test_parse_line_items_skips_total_subtotal_tax(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Chicken 12.99\nTotal 12.99\nTax 1.00\nSubtotal 12.99"
+        items = OCRService.parse_line_items(text)
+        assert len(items) == 1
+        assert items[0]["name"] == "Chicken"
+
+    def test_parse_line_items_full_name(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Organic Whole Milk 4.99\nGluten Free Bread 6.49"
+        items = OCRService.parse_line_items(text)
+        assert len(items) == 2
+        assert "Organic Whole Milk" in [i["name"] for i in items]
+        assert "Gluten Free Bread" in [i["name"] for i in items]
+
+    def test_parse_line_items_with_comma_decimal(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Coffee 2,50"
+        items = OCRService.parse_line_items(text)
+        assert len(items) == 1
+        assert items[0]["unit_price"] == Decimal("2.50")
+
+    def test_extract_merchant_first_line(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "SAFEWAY\n123 Main St\nCashier: John"
+        assert OCRService.extract_merchant(text) == "SAFEWAY"
+
+    def test_extract_merchant_skips_numeric_lines(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "123 45678\nWalmart Store"
+        merchant = OCRService.extract_merchant(text)
+        assert merchant == "Walmart Store"
+
+    def test_extract_total_basic(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Bread 2.99\nMilk 3.49\nTotal: 6.48"
+        total = OCRService.extract_total(text)
+        assert total == Decimal("6.48")
+
+    def test_extract_total_amount_due(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Amount Due: $25.00"
+        assert OCRService.extract_total(text) == Decimal("25.00")
+
+    def test_extract_total_grand_total(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Grand Total 99.99"
+        assert OCRService.extract_total(text) == Decimal("99.99")
+
+    def test_extract_total_returns_none_when_missing(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Some random text without any total"
+        assert OCRService.extract_total(text) is None
+
+    def test_extract_tax(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "Tax: $1.50\nTotal: $11.50"
+        tax = OCRService.extract_tax(text)
+        assert tax == Decimal("1.50")
+
+    def test_extract_tax_returns_none_when_missing(self):
+        from openhome.apps.receipts.services import OCRService
+        text = "No tax information here"
+        assert OCRService.extract_tax(text) is None
+
+    def test_parse_empty_text(self):
+        from openhome.apps.receipts.services import OCRService
+        assert OCRService.parse_line_items("") == []
+        assert OCRService.extract_merchant("") == ""
+        assert OCRService.extract_total("") is None
+
+
+@pytest.mark.django_db
+class TestScanEndpoint:
+    def test_scan_requires_auth(self, api_client):
+        import io
+        from PIL import Image
+        img = Image.new("RGB", (100, 100), color=(255, 255, 255))
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        buf.seek(0)
+        response = api_client.post("/api/receipts/images/scan/", {"image": buf}, format="multipart")
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_scan_without_image_returns_400(self, api_client_auth):
+        response = api_client_auth.post("/api/receipts/images/scan/", {}, format="multipart")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_scan_returns_structured_response(self, api_client_auth):
+        import io
+        try:
+            from PIL import Image
+            img = Image.new("RGB", (100, 50), color=(255, 255, 255))
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            buf.seek(0)
+            response = api_client_auth.post("/api/receipts/images/scan/", {"image": buf}, format="multipart")
+            assert response.status_code == status.HTTP_200_OK
+            assert "text" in response.data
+            assert "merchant" in response.data
+            assert "total" in response.data
+            assert "line_items" in response.data
+            assert isinstance(response.data["line_items"], list)
+        except ImportError:
+            pytest.skip("Pillow not installed")

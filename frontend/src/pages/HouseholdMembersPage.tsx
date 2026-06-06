@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useHousehold } from '@/contexts/HouseholdContext'
+import { useAuth } from '@/contexts/AuthContext'
+import { householdService } from '@/services/householdService'
 import toast from 'react-hot-toast'
 import styles from './HouseholdMembersPage.module.css'
 
 export function HouseholdMembersPage() {
   const { currentHousehold, members, fetchMembers } = useHousehold()
+  const { user } = useAuth()
   const [isLoading, setIsLoading] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
@@ -19,23 +22,45 @@ export function HouseholdMembersPage() {
     if (!currentHousehold || !inviteEmail) return
     setIsLoading(true)
     try {
-      const { householdService } = await import('@/services/householdService')
-      const data = await householdService.invite(currentHousehold.id, { email: inviteEmail, role: inviteRole })
-      toast.success(`Invite sent! Token: ${data.token.slice(0, 20)}...`)
+      await householdService.invite(currentHousehold.id, { email: inviteEmail, role: inviteRole })
+      toast.success('Invitation created')
       setShowInvite(false)
       setInviteEmail('')
     } catch { toast.error('Failed to send invite') } finally { setIsLoading(false) }
   }
 
+  const handleRoleChange = async (userId: number, role: string) => {
+    if (!currentHousehold) return
+    try {
+      await householdService.updateMemberRole(currentHousehold.id, userId, role)
+      await fetchMembers(currentHousehold.id)
+      toast.success('Member role updated')
+    } catch {
+      toast.error('Failed to update role')
+    }
+  }
+
+  const handleRemove = async (userId: number, name: string) => {
+    if (!currentHousehold || !confirm(`Remove ${name} from this household?`)) return
+    try {
+      await householdService.removeMember(currentHousehold.id, userId)
+      await fetchMembers(currentHousehold.id)
+      toast.success('Member removed')
+    } catch {
+      toast.error('Failed to remove member')
+    }
+  }
+
   if (!currentHousehold) return <div className={styles.empty}>No household selected</div>
 
   const currentUserRole = currentHousehold.current_user_role
+  const canManage = currentUserRole === 'owner' || currentUserRole === 'admin'
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Household Members</h1>
-        {currentUserRole === 'owner' || currentUserRole === 'admin' ? (
+        {canManage ? (
           <button className={styles.inviteBtn} onClick={() => setShowInvite(true)}>Invite Member</button>
         ) : null}
       </div>
@@ -47,7 +72,18 @@ export function HouseholdMembersPage() {
               <span className={styles.name}>{m.full_name || m.username}</span>
               <span className={styles.email}>{m.email}</span>
             </div>
-            <span className={`${styles.role} ${styles[m.role]}`}>{m.role}</span>
+            {canManage && m.role !== 'owner' && m.user_id !== user?.id ? (
+              <div className={styles.memberActions}>
+                <select value={m.role} onChange={e => handleRoleChange(m.user_id, e.target.value)} aria-label={`Role for ${m.full_name || m.username}`}>
+                  <option value="viewer">Viewer</option>
+                  <option value="member">Member</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button type="button" onClick={() => handleRemove(m.user_id, m.full_name || m.username)}>Remove</button>
+              </div>
+            ) : (
+              <span className={`${styles.role} ${styles[m.role]}`}>{m.role}</span>
+            )}
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useHousehold } from '@/contexts/HouseholdContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { notificationService } from '@/services/notificationService'
 import { taskService } from '@/services/taskService'
 import { receiptService } from '@/services/receiptService'
@@ -9,6 +10,7 @@ import styles from './SendReminderPage.module.css'
 
 export function SendReminderPage() {
   const { currentHousehold, members } = useHousehold()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [recipients, setRecipients] = useState<number[]>([])
   const [message, setMessage] = useState('')
@@ -17,13 +19,14 @@ export function SendReminderPage() {
   const [receipts, setReceipts] = useState<{ id: number; merchant: string; total_amount: string }[]>([])
   const [relatedTaskId, setRelatedTaskId] = useState<number | undefined>()
   const [relatedReceiptId, setRelatedReceiptId] = useState<number | undefined>()
+  const [scheduledFor, setScheduledFor] = useState('')
 
   useEffect(() => {
     if (!currentHousehold) return
     Promise.all([
       taskService.getAll({ household: currentHousehold.id }).then(res => setTasks(res.results.filter((t: { status: string }) => ['todo', 'in_progress'].includes(t.status)).slice(0, 10))),
       receiptService.getAll({ household: currentHousehold.id }).then(res => setReceipts(res.results.slice(0, 10))),
-    ])
+    ]).catch(() => toast.error('Some related items could not be loaded'))
   }, [currentHousehold])
 
   const toggleRecipient = (id: number) => setRecipients(prev => prev.includes(id) ? prev.filter(r => r !== id) : [...prev, id])
@@ -33,15 +36,16 @@ export function SendReminderPage() {
     if (!currentHousehold || recipients.length === 0 || !message.trim()) return
     setIsLoading(true)
     try {
-      const data: { household: number; recipient_ids: number[]; message: string; related_task_id?: number; related_receipt_id?: number } = {
+      const data: { household: number; recipient_ids: number[]; message: string; related_task_id?: number; related_receipt_id?: number; scheduled_for?: string } = {
         household: currentHousehold.id,
         recipient_ids: recipients,
         message: message.trim(),
       }
       if (relatedTaskId) data.related_task_id = relatedTaskId
       if (relatedReceiptId) data.related_receipt_id = relatedReceiptId
+      if (scheduledFor) data.scheduled_for = new Date(scheduledFor).toISOString()
       await notificationService.sendReminder(data)
-      toast.success('Reminder sent!')
+      toast.success(scheduledFor ? 'Reminder scheduled' : 'Reminder sent')
       navigate('/notifications')
     } catch (err: unknown) {
       toast.error('Failed to send reminder')
@@ -49,6 +53,16 @@ export function SendReminderPage() {
       setIsLoading(false)
     }
   }
+
+  if (!currentHousehold) {
+    return <div className={styles.emptyState}>Create or join a household before sending reminders.</div>
+  }
+
+  if (currentHousehold.current_user_role === 'viewer') {
+    return <div className={styles.emptyState}>Viewers cannot send reminders.</div>
+  }
+
+  const availableMembers = members.filter(member => member.user_id !== user?.id)
 
   return (
     <div className={styles.page}>
@@ -58,7 +72,7 @@ export function SendReminderPage() {
         <div className={styles.field}>
           <label>Select Recipients</label>
           <div className={styles.memberList}>
-            {members.map(m => (
+            {availableMembers.map(m => (
               <label key={m.user_id} className={`${styles.member} ${recipients.includes(m.user_id) ? styles.selected : ''}`}>
                 <input type="checkbox" checked={recipients.includes(m.user_id)} onChange={() => toggleRecipient(m.user_id)} className={styles.checkbox} />
                 <span className={styles.avatar}>{m.full_name?.[0] || m.username[0]}</span>
@@ -66,11 +80,22 @@ export function SendReminderPage() {
                 <span className={styles.role}>{m.role}</span>
               </label>
             ))}
+            {availableMembers.length === 0 && <div className={styles.emptyRecipients}>No other household members are available.</div>}
           </div>
         </div>
         <div className={styles.field}>
           <label>Message *</label>
           <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="What do you want to remind them about?" rows={4} required />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="scheduled-for">Schedule for later (optional)</label>
+          <input
+            id="scheduled-for"
+            type="datetime-local"
+            value={scheduledFor}
+            min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+            onChange={e => setScheduledFor(e.target.value)}
+          />
         </div>
         <div className={styles.field}>
           <label>Related Task (optional)</label>
@@ -87,7 +112,7 @@ export function SendReminderPage() {
           </select>
         </div>
         <button type="submit" className={styles.submitBtn} disabled={isLoading || recipients.length === 0 || !message.trim()}>
-          {isLoading ? 'Sending...' : 'Send Reminder'}
+          {isLoading ? 'Saving...' : scheduledFor ? 'Schedule Reminder' : 'Send Reminder'}
         </button>
       </form>
     </div>

@@ -70,6 +70,7 @@ export interface Task {
   created_at: string;
   updated_at: string;
   blocked_by?: number[];
+  comments?: TaskComment[];
 }
 
 export type TaskStatus = 'backlog' | 'todo' | 'in_progress' | 'blocked' | 'done' | 'canceled';
@@ -96,7 +97,7 @@ export interface RecurringRule {
   end_date?: string;
   max_occurrences?: number;
   priority: TaskPriority;
-  assigned_to?: number;
+  assigned_to?: number | null;
   created_by: number;
   is_active: boolean;
   next_due?: string;
@@ -114,12 +115,13 @@ export interface CalendarEvent {
   start_time: string;
   end_time: string;
   is_all_day: boolean;
-  assigned_to?: number;
+  assigned_to?: number | null;
   assigned_to_name?: string;
   task?: number;
   task_title?: string;
   duration_minutes: number;
   recurrence_rule?: string;
+  reminders?: unknown[];
   created_by: number;
   created_at: string;
   updated_at: string;
@@ -157,7 +159,7 @@ export interface BudgetSummary {
   category_breakdown: BudgetCategory[];
 }
 
-export type AccountType = 'checking' | 'savings' | 'credit_card' | 'cash' | 'investment' | 'other';
+export type AccountType = 'checking' | 'savings' | 'credit_card' | 'cash' | 'investment' | 'loan' | 'mortgage' | 'other';
 
 export interface Account {
   id: number;
@@ -311,6 +313,29 @@ export interface Reminder {
   status: 'pending' | 'sent' | 'canceled' | 'failed';
   sent_at?: string;
   created_at: string;
+}
+
+export interface MentionedUser {
+  id: number;
+  username: string;
+  full_name: string;
+}
+
+export interface Comment {
+  id: number;
+  entity_type: string;
+  entity_id: number;
+  household: number;
+  author: number;
+  author_name: string;
+  author_initials: string;
+  parent: number | null;
+  content: string;
+  mentioned_users: MentionedUser[];
+  replies: Comment[];
+  reply_count: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface PaginatedResponse<T> {
